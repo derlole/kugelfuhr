@@ -167,6 +167,15 @@ function layoutTrackPoints() {
     dot.style.left = `${originPx.x + x * curveScale}px`;
     dot.style.top = `${originPx.y - y * curveScale}px`;
   });
+  graph.querySelectorAll(".trackMilestone").forEach(marker => {
+    const x = Number(marker.dataset.curveX);
+    const y = Number(marker.dataset.curveY);
+    const normalX = Number(marker.dataset.normalX);
+    const normalY = Number(marker.dataset.normalY);
+    const outwardDistance = 24 * boardScale;
+    marker.style.left = `${originPx.x + x * curveScale + normalX * outwardDistance}px`;
+    marker.style.top = `${originPx.y - y * curveScale - normalY * outwardDistance}px`;
+  });
 }
 
 points.forEach(([x, y], i) => {

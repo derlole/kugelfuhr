@@ -7,6 +7,31 @@ for (let i = 0; i < order.length; i++) {
         pointsToAddSomethingFuckingSortingToDontBeAnoying[idx].dataset.pointId = (1001 + i).toString();
     }
 }
+for (let i = 0; i < 100; i += 5) {
+    const trackDot = document.querySelector(`[data-point-id="${1001 + i}"]`);
+    if (!trackDot) continue;
+    const previousDot = document.querySelector(`[data-point-id="${1001 + ((i + 99) % 100)}"]`);
+    const nextDot = document.querySelector(`[data-point-id="${1001 + ((i + 1) % 100)}"]`);
+    const marker = document.createElement("div");
+    marker.className = "trackMilestone";
+    marker.dataset.curveX = trackDot.dataset.curveX;
+    marker.dataset.curveY = trackDot.dataset.curveY;
+    const tangentX = Number(nextDot.dataset.curveX) - Number(previousDot.dataset.curveX);
+    const tangentY = Number(nextDot.dataset.curveY) - Number(previousDot.dataset.curveY);
+    const tangentLength = Math.hypot(tangentX, tangentY);
+    let normalX = tangentLength ? -tangentY / tangentLength : 0;
+    let normalY = tangentLength ? tangentX / tangentLength : 0;
+    if (normalX * Number(trackDot.dataset.curveX) +
+        normalY * Number(trackDot.dataset.curveY) < 0) {
+        normalX *= -1;
+        normalY *= -1;
+    }
+    marker.dataset.normalX = normalX;
+    marker.dataset.normalY = normalY;
+    marker.setAttribute("aria-hidden", "true");
+    pointsToAddSomethingFuckingSortingToDontBeAnoying[0].parentElement.appendChild(marker);
+}
+layoutTrackPoints();
 // basic error screen on connection problems
 const redDotTemp = document.querySelector('[data-point-id="1002"]');
 redDotTemp.classList.add("sphereRed");

@@ -90,6 +90,16 @@ body {
   transform: translate(-50%, -50%);
 }
 
+.trackMilestone {
+  position: absolute;
+  width: calc(5px * var(--board-scale));
+  height: calc(5px * var(--board-scale));
+  border-radius: 50%;
+  background: #111;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 .dot {
   @extend .dotBase;
   background: $point;

@@ -75,6 +75,16 @@ body {
   transform: translate(-50%, -50%);
 }
 
+.trackMilestone {
+  position: absolute;
+  width: calc(5px * var(--board-scale));
+  height: calc(5px * var(--board-scale));
+  border-radius: 50%;
+  background: #8B7450;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 .dot {
   background: #dfc7a0;
   border: 2px solid #9a8a6e;
