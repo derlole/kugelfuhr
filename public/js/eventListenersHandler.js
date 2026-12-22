@@ -13,13 +13,13 @@ function sphereClickHandlerSeven(event, pointId){
         console.log(event.currentTarget)
         event.currentTarget.classList.add('sphereSelected');
         //console.log('Spheres selected in State 3 for Seven:', fieldsSlectedInStates34OnSeven[fSIS34OSIndex][0]);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 2, state4: 1, state5: 0}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 1, state5: 0}});
         //request state change to state4
     }else if(gameInFront.flowControl.state4.state == 1){
         fieldsSlectedInStates34OnSeven[fSIS34OSIndex][1] = pointId;
         event.currentTarget.classList.add('sphereSelected');
         //console.log('Spheres selected in State 4 for Seven:', fieldsSlectedInStates34OnSeven[fSIS34OSIndex][1]);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 1}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 1}});
         //request state change to state35
         fSIS34OSIndex += 1;
     }
@@ -45,7 +45,7 @@ const sphereClickHandler = (event) => {
             event.currentTarget.classList.add('sphereSelected');
         }
         //console.log('Spheres selected in State 3:', fieldSelectedInState3);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 2, state4: 1, state5: 0}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 1, state5: 0}});
         //request state change to state4
     }else if(gameInFront.flowControl.state4.state == 1){
         if(fieldSelectedInState4 == null){
@@ -53,7 +53,7 @@ const sphereClickHandler = (event) => {
             event.currentTarget.classList.add('sphereSelected');
         }
         //console.log('Spheres selected in State 4:', fieldSelectedInState4);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 1}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 1}});
         //request state change to state5
     }
 }
@@ -64,7 +64,7 @@ function instanciateOrRemoveSphereEventListeners(gIF){
         el.classList.remove('sphereSelectionPossible');
     });
     if(gIF.flowControl.state3.state == 1){
-        gIF.currentPlayer.ownedSpheres.forEach(sph => {
+        getActingPlayer(gIF).ownedSpheres.forEach(sph => {
             const pointEl = dgebq(`[data-point-id="${sph.position}"]`);
             pointEl.addEventListener('click', sphereClickHandler);
             pointEl.classList.add('sphereSelectionPossible');

@@ -174,6 +174,7 @@ function forcePlayableNoChecks(gameId){
     game.player2blue.changingState = 0
     game.player3yellow.changingState = 0
     game.player4green.changingState = 0
+    game.gameStatus = 6
     game.initStartGame()
     game.goIntoChangingState()
     //game.goIntoMainState()

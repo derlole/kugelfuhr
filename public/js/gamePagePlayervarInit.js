@@ -8,7 +8,7 @@ const data = JSON.parse(document.getElementById('playerVars').textContent)
 wantedColor = data.color
 joinedGame = data.gameIndex
 wantedName = data.name
-joinMethod = data.mehtod
+joinMethod = data.method || data.mehtod
 async function getGame(){
     try {
         const response = await fetch(`/requestData/game?gameIndex=${encodeURIComponent(joinedGame)}`, {
@@ -33,12 +33,18 @@ function finalRegistry(){
     if (joinMethod == 'admin'){
         socket.emit('admin_join', {name: wantedName, color: wantedColor, gameIndex: joinedGame})
     }else if (joinMethod == 'rejoin'){
-        socket.emit('rejoin_player', {name: wantedName, color: wantedColor, gameIndex: joinedGame})
-        getGame().then(gameData => {
-            gameInFront = gameData;
-            reInit('all', gameInFront)
-        });
-        
+        socket.timeout(5000).emit(
+            'rejoin_player',
+            {name: wantedName, color: wantedColor, gameIndex: joinedGame},
+            (timeoutError, response) => {
+                if(timeoutError || !response || response.error || !response.game){
+                    showAndAutoHide('error-div', 'Spiel konnte nicht wiederhergestellt werden.', 7000);
+                    return;
+                }
+                gameInFront = response.game;
+                reInit('all', gameInFront);
+            }
+        )
     }else if(joinMethod == 'join'){
         socket.emit('join_game', {name: wantedName, color: wantedColor, gameIndex: joinedGame})
     }else{

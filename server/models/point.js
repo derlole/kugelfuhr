@@ -36,6 +36,9 @@ class Point {
         if (finishEntryPoints.includes(pointId)){
             this.isFinishEntryPoint = true
             switch (pointId) {
+                case 1098:
+                    this.correspondingFinishPointId = 15
+                    break;
                 case 1023:
                     this.correspondingFinishPointId = 25
                     break;
@@ -44,9 +47,6 @@ class Point {
                     break;
                 case 1073:
                     this.correspondingFinishPointId = 45
-                    break;
-                case 1098:
-                    this.correspondingFinishPointId = 15
                     break;
             }
         }

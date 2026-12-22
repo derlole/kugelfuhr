@@ -1,4 +1,9 @@
 module.exports = (io, socket) => {
+    function authorize(game, player) {
+        socket.data.players = socket.data.players || {};
+        socket.data.players[game.gameId] = player.playerid;
+    }
+
     socket.on('admin_join', (data) => {
         let game = global.games[data.gameIndex];
         if (!game) {
@@ -18,6 +23,7 @@ module.exports = (io, socket) => {
         player = player[0]
         player.name = data.name
         player.regeneratePlayerId()
+        authorize(game, player)
         game.checkStartable()
         console.log('[PLAYER--] Joined Player ', player.name, 'new PlayerId: ', player.playerid)
         //io.emit('new_game_state', { changeString: 'player', changedObject: player, newGame: game, init: 'none' });
@@ -35,14 +41,15 @@ module.exports = (io, socket) => {
             return;
         }
         var targetPlayer = game.addPlayer(data.name, data.color.toLowerCase())
-        if(game.startableGame){
-            game.initStartGame()
-        }
         
         if(!targetPlayer){
             io.emit('backend_warning', { message: 'Farbe bereits vergeben', code: 1400, gameIndex: data.gameIndex });
             return;
         }
+        if(game.startableGame){
+            game.initStartGame()
+        }
+        authorize(game, targetPlayer)
         if(!global.games.length == 0){
             io.emit("field_baseinit", game)
         }
@@ -50,15 +57,24 @@ module.exports = (io, socket) => {
         io.emit('backend_info', { message: `${data.name} dem Spiel beigetreten`, code: 9999, gameIndex: data.gameIndex });
     });
 
-    socket.on('rejoin_player', (data) => {
+    socket.on('rejoin_player', (data, acknowledge) => {
         let game = global.games[data.gameIndex];
         if (!game) {
-            io.emit('backend_error', { message: 'Kein Spiel gefunden', code: 1500, gameIndex: data.gameIndex });
+            const message = 'Kein Spiel gefunden';
+            io.emit('backend_error', { message, code: 1500, gameIndex: data.gameIndex });
+            if (acknowledge) acknowledge({ error: message });
             return;
         }
         if(!(game.rejoinPlayer(data.name, data.color.toLowerCase()))){
             io.emit('backend_info', { message: `Spiel wiedereintritt des Spielers ${data.name} wurde verweigert.`, code: 1502, gameIndex: data.gameIndex})
+            if (acknowledge) acknowledge({ error: 'Spieler oder Identität wurden nicht erkannt.' });
+            return
         }
+        const player = game.players.find(candidate =>
+            candidate.color === data.color.toLowerCase()
+        );
+        authorize(game, player)
+        if (acknowledge) acknowledge({ game });
         io.emit('backend_info', { message: `${data.name} ist dem Spiel wieder beigetreten`, code: 9999, gameIndex: data.gameIndex });
     });
 };

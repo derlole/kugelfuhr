@@ -12,6 +12,7 @@ const { Player } = require('./player')
 const { Deck } = require('./deck')
 const { Field } = require('./field');
 const { FlowControl } = require('./flow')
+const { applySnapshot } = require('./rules')
 
 class Game {
     constructor(lifecycleId) {
@@ -34,17 +35,12 @@ class Game {
         this.playedCards = [];
         this.round = 0;
         this.startableGame = false;
+        this.winningTeam = null;
         this.gameStatus = 0
     }
 
     // Nächster Spieler
     //ig this is not used delete?
-    nextPlayer() {
-        this.currentPlayer = (this.currentPlayer + 1) % this.players.length;
-        this.flowControl.resetStatesForNextPlayer();
-        return this.currentPlayer;
-        
-    }
     goIntoChangingState(){ // 5
         this.gameStatus = 5
         this.flowControl.state1.state = 0
@@ -76,21 +72,18 @@ class Game {
         this.flowControl.state4.state = 0
         this.flowControl.state5.state = 0
     }
-    isChangingFinished(){
-        var finished = true
-        this.players.forEach(player => {
-            if(player.changingState != 1){
-                finished = false
-            }
-        });
-        if(finished){
-            this.gameStatus = 1
-            this.players.forEach(player => {
-                player.changingState = -1
-                player.changingCard = null
-            });
+    syncBoard() {
+        for (const point of this.field.points) {
+            point.removeSphere();
         }
-        return finished
+        for (const player of this.players) {
+            for (const sphere of player.ownedSpheres) {
+                const point = this.field.points.find(candidate =>
+                    candidate.pointId === sphere.position
+                );
+                if (point) point.placeSphere(sphere.color);
+            }
+        }
     }
     currentPlayerChange(i){
         this.currentPlayer = this.players[i]
@@ -101,25 +94,20 @@ class Game {
         this.roundSwapLog = [];
         this.startingPlayer = this.returnNextPlayer(this.startingPlayer);
         this.currentPlayer = this.startingPlayer;
-        this.goIntoChangingState();
-        if(this.deck.isEmpty()){
+        this.roundDealCount = this.deck.cards.length >= 16 ? 4 : 5;
+        const neededCards = this.roundDealCount * this.players.length;
+        if (this.deck.cards.length < neededCards) {
             this.deck.reset();
             this.playedCards = [];
-            //this.givingPlayer = this.returnNextPlayer(this.givingPlayer)
-            for (let i = 0; i < 5; i++) {
-                this.player1red.drawCard(this.deck);
-                this.player2blue.drawCard(this.deck);
-                this.player3yellow.drawCard(this.deck);
-                this.player4green.drawCard(this.deck);
-            }
-        }else{
-            for (let i = 0; i < 4; i++) {
-                this.player1red.drawCard(this.deck);
-                this.player2blue.drawCard(this.deck);
-                this.player3yellow.drawCard(this.deck);
-                this.player4green.drawCard(this.deck);
-            }
         }
+        this.goIntoChangingState();
+        for (let i = 0; i < this.roundDealCount; i++) {
+            this.players.forEach(player => player.drawCard(this.deck));
+        }
+        this.players.forEach(player => {
+            player.changingState = 0;
+            player.clearTurn();
+        });
     }
     addPlayer(name, color) {
         if (color == "red" && this.player1red.name !== null) {
@@ -177,7 +165,9 @@ class Game {
         }
     }
     initStartGame(){
+        if (this.gameStatus !== 6) return false;
         this.round = 1
+        this.roundDealCount = 5
         this.gameStatus = 5
         for (let i = 0; i < 5; i++) {
             this.player1red.drawCard(this.deck);
@@ -185,6 +175,12 @@ class Game {
             this.player3yellow.drawCard(this.deck);
             this.player4green.drawCard(this.deck);
         }
+        this.players.forEach(player => {
+            player.changingState = 0;
+            player.clearTurn();
+        });
+        this.syncBoard();
+        return true;
     }
     rejoinPlayer(name, color){
         switch (color) {
@@ -212,23 +208,18 @@ class Game {
         return null
     }
     nextPlayer(){
+        const previousPlayer = this.currentPlayer;
+        previousPlayer.clearTurn();
         this.flowControl.resetStatesForNextPlayer();
-        this.currentPlayer.playedCard = null
-        if(this.currentPlayer == this.player1red){
-            this.currentPlayer = this.player2blue
-            return true
-        }else if(this.currentPlayer == this.player2blue){
-            this.currentPlayer = this.player3yellow
-            return true
-        }else if(this.currentPlayer == this.player3yellow){
-            this.currentPlayer = this.player4green
-            return true
-        }else if(this.currentPlayer == this.player4green){
-            this.currentPlayer = this.player1red
-            return true
-        }else{
-            return false
+        let next = this.returnNextPlayer(previousPlayer);
+        const visited = new Set();
+        while (next.deck.isEmpty() && !this.allPlayersHaveNoCards()) {
+            if (visited.has(next.playerid)) return false;
+            visited.add(next.playerid);
+            next = this.returnNextPlayer(next);
         }
+        this.currentPlayer = next;
+        return true
     }
     returnNextPlayer(inp){
         if(inp == this.player1red){
@@ -251,8 +242,8 @@ class Game {
         const playerOn = this.players.find(pl => pl.color.toLowerCase() === point.sphereColorOn.toLowerCase())
         const sphereOn = playerOn.ownedSpheres.find(s => s.position === desFieldId)
         if(!sphereOn) return {exec: false, message: 'Internal Server Error'}
-        sphereOn.sendHome()
-        point.removeSphere()
+        sphereOn.sendHome(this)
+        this.syncBoard()
         return {exec: true, message: ''}
     }
     allPlayersHaveNoCards(){
@@ -263,6 +254,37 @@ class Game {
             }
         });
         return allNoCards
+    }
+
+    completeTurn() {
+        const winner = this.getWinningTeam();
+        if (winner) {
+            this.gameStatus = 4;
+            this.winningTeam = winner;
+            this.flowControl.resetStatesForNextPlayer();
+            return 'game';
+        }
+        if (this.allPlayersHaveNoCards()) {
+            this.endRound();
+            return 'round';
+        }
+        this.nextPlayer();
+        return 'turn';
+    }
+
+    applySevenSnapshot(snapshot) {
+        applySnapshot(this, snapshot);
+    }
+
+    getWinningTeam() {
+        const teams = [
+            [this.player1red, this.player3yellow],
+            [this.player2blue, this.player4green]
+        ];
+        const winner = teams.find(team =>
+            team.every(player => player.allSpheresFinished())
+        );
+        return winner ? winner.map(player => player.color) : null;
     }
 }
 module.exports = { Game };
