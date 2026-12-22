@@ -300,3 +300,36 @@ test('frontend exposes the acting-player helper globally', () => {
   vm.runInContext(source, context);
   assert.equal(vm.runInContext('typeof getActingPlayer', context), 'function');
 });
+
+test('frontend calculates only the default main-track move hint', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const gameState = runningGame();
+  put(gameState.player1red.ownedSpheres[0], gameState, 1010);
+  const game = JSON.parse(JSON.stringify(gameState));
+  const seven = card('7', [7]);
+  game.currentPlayer.playedCard = seven.id;
+  game.playedCards = [seven];
+  context.game = game;
+
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 1010)', context),
+    1017
+  );
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 45)', context),
+    null
+  );
+
+  const ace = card('A', [1, 11, 0]);
+  game.currentPlayer.playedCard = ace.id;
+  game.playedCards = [ace];
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 12)', context),
+    1001
+  );
+});

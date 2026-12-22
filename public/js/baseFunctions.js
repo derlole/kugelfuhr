@@ -47,6 +47,37 @@ function getActingPlayer(game){
     }
     return game.players.find(player => player.color === game.currentPlayer.partnerColor);
 }
+function getDefaultMoveHint(game, originPointId){
+    if(!game || originPointId === null || game.currentPlayer.playedCard === null){
+        return null;
+    }
+    const card = game.playedCards.find(candidate =>
+        candidate.id === game.currentPlayer.playedCard
+    );
+    if(!card || card.gameValue.includes(100)){
+        return null;
+    }
+
+    const sphere = game.players
+        .flatMap(player => player.ownedSpheres)
+        .find(candidate => candidate.position == originPointId);
+    if(!sphere){
+        return null;
+    }
+
+    if(sphere.home && card.gameValue.includes(0)){
+        return getPlayerFromGameAndColor(game, sphere.color).homeExitFieldId;
+    }
+    if(originPointId < 1001 || originPointId > 1100){
+        return null;
+    }
+
+    const moveValue = card.gameValue.find(value => value !== 0 && value !== 100);
+    if(!Number.isFinite(moveValue)){
+        return null;
+    }
+    return 1001 + ((Number(originPointId) - 1001 + moveValue + 100) % 100);
+}
 // normal Move also go out of home full check and result to any conncted client
 function wantMoveSphere(pid, des, col, sphId, cardI){
     if((col.toLowerCase() !== getActingPlayer(gameInFront).color.toLowerCase())){

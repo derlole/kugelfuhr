@@ -385,6 +385,12 @@ body {
   outline-offset: 2px;
 }
 
+.moveHintTarget {
+  outline: 3px dashed #ffffff;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px #68583E, 0 0 12px 4px rgba(255, 255, 255, 0.75);
+}
+
 /*BITTI BITTI UEBERARBEITEN*/
 .hidden {
   display: none !important;

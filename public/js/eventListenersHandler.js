@@ -6,6 +6,32 @@ function cleanupSevenArrays(){
     fSIS34OSIndex = 0;
     fieldsSlectedInStates34OnSeven = [[null, null],[null, null],[null, null],[null, null],[null, null],[null, null],[null, null]];
 }
+function cleanupMoveHint(){
+    document.querySelectorAll('.moveHintTarget').forEach(el => {
+        el.classList.remove('moveHintTarget');
+    });
+}
+function renderDefaultMoveHint(game){
+    cleanupMoveHint();
+    if(game.flowControl.state4.state !== 1){
+        return;
+    }
+
+    const card = game.playedCards.find(candidate =>
+        candidate.id === game.currentPlayer.playedCard
+    );
+    const originPointId = card && card.gameValue.includes(7)
+        ? fieldsSlectedInStates34OnSeven[fSIS34OSIndex][0]
+        : fieldSelectedInState3;
+    const destinationId = getDefaultMoveHint(game, originPointId);
+    if(destinationId === null){
+        return;
+    }
+    const target = dgebq(`[data-point-id="${destinationId}"]`);
+    if(target){
+        target.classList.add('moveHintTarget');
+    }
+}
 
 function sphereClickHandlerSeven(event, pointId){
     if(gameInFront.flowControl.state3.state == 1){
@@ -59,6 +85,7 @@ const sphereClickHandler = (event) => {
 }
 
 function instanciateOrRemoveSphereEventListeners(gIF){
+    renderDefaultMoveHint(gIF);
     document.querySelectorAll('[data-point-id]').forEach(el => {
         el.removeEventListener('click', sphereClickHandler);
         el.classList.remove('sphereSelectionPossible');
