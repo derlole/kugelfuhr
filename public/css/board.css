@@ -1,5 +1,10 @@
 @charset "UTF-8";
 @import url("https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap");
+:root {
+  --board-size: min(90vh, calc(100vw - 32rem));
+  --board-margin: clamp(8px, 2vh, 20px);
+  --board-scale: 1;
+}
 .comfortaa, body {
   font-family: "Comfortaa", sans-serif;
   font-optical-sizing: auto;
@@ -49,22 +54,23 @@ body {
 }
 
 .graph {
-  height: 90vh;
-  width: 90vh;
+  height: var(--board-size);
+  width: var(--board-size);
   position: relative;
-  margin: 20px;
+  margin: var(--board-margin);
   rotate: 45deg;
 }
 
 .plate {
   position: relative;
   background: #ffeac9;
+  flex: 0 0 calc(var(--board-size) + 2 * var(--board-margin));
 }
 
 .dotBase, .greenDot, .greenHomeDot, .blueDot, .blueHomeDot, .yellowDot, .yellowHomeDot, .redDot, .redHomeDot, .inDot, .dot {
   position: absolute;
-  width: 25px;
-  height: 25px;
+  width: calc(25px * var(--board-scale));
+  height: calc(25px * var(--board-scale));
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
@@ -104,9 +110,9 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  width: 75px;
-  height: 75px;
-  gap: 2px;
+  width: calc(75px * var(--board-scale));
+  height: calc(75px * var(--board-scale));
+  gap: calc(2px * var(--board-scale));
   grid-template-areas: "homeTL homeTR" "homeBL homeBR";
   place-items: center;
 }
@@ -161,10 +167,10 @@ body {
 
 .finish {
   position: absolute;
-  width: 50px;
-  height: 150px;
+  width: calc(50px * var(--board-scale));
+  height: calc(150px * var(--board-scale));
   display: grid;
-  gap: 2px;
+  gap: calc(2px * var(--board-scale));
   grid-template-areas: "finLast" "finThird" "finSecond" "finFirst";
   place-items: center;
 }
@@ -215,8 +221,8 @@ body {
 }
 
 .sphereBase, .sphereGrey, .sphereYellow, .sphereBlue, .sphereGreen, .sphereRed {
-  width: 32.5px;
-  height: 32.5px;
+  width: calc(32.5px * var(--board-scale));
+  height: calc(32.5px * var(--board-scale));
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04) inset;
   overflow: visible;

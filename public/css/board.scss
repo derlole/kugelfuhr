@@ -17,6 +17,12 @@ $point: #dfc7a0;
 $border: #9a8a6e;
 $d: 25px;
 
+:root {
+  --board-size: min(90vh, calc(100vw - 32rem));
+  --board-margin: clamp(8px, 2vh, 20px);
+  --board-scale: 1;
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap');
 .comfortaa {
   font-family: "Comfortaa", sans-serif;
@@ -65,20 +71,21 @@ body {
 }
 
 .graph {
-  height: 90vh;
-  width: 90vh;
+  height: var(--board-size);
+  width: var(--board-size);
   position: relative;
-  margin: 20px;
+  margin: var(--board-margin);
   rotate: 45deg;
 }
 .plate {
   position: relative;
   background: $background;
+  flex: 0 0 calc(var(--board-size) + 2 * var(--board-margin));
 }
 .dotBase {
   position: absolute;
-  width: $d;
-  height: $d;
+  width: calc($d * var(--board-scale));
+  height: calc($d * var(--board-scale));
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
@@ -124,9 +131,9 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  width: calc(3 * $d);
-  height: calc(3 * $d);
-  gap: 2px;
+  width: calc(3 * $d * var(--board-scale));
+  height: calc(3 * $d * var(--board-scale));
+  gap: calc(2px * var(--board-scale));
   grid-template-areas:
     "homeTL homeTR"
     "homeBL homeBR";
@@ -181,10 +188,10 @@ body {
 }
 .finish {
   position: absolute;
-  width: calc(2 * $d);
-  height: calc(6 * $d);
+  width: calc(2 * $d * var(--board-scale));
+  height: calc(6 * $d * var(--board-scale));
   display: grid;
-  gap: 2px;
+  gap: calc(2px * var(--board-scale));
   grid-template-areas:
     "finLast"
     "finThird"
@@ -242,8 +249,8 @@ $pulseScale: 1.05;   // wie stark die Kugel pulsiert
 $pulseDuration: 300s; // Dauer eines Puls-Zyklus
 
 .sphereBase {
-  width: $sphereFactor * $d;
-  height: $sphereFactor * $d;
+  width: calc($sphereFactor * $d * var(--board-scale));
+  height: calc($sphereFactor * $d * var(--board-scale));
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(0,0,0,0.04) inset;
   overflow: visible;

@@ -28,7 +28,8 @@ $d: 25px;
 .left {
   @extend .comfortaa;
   position: relative;
-  width: calc((100% - 90vh) / 2);
+  flex: 1 1 0;
+  min-width: 0;
   height: 95vh;
   padding: 1em;
   display: flex;
@@ -43,8 +44,8 @@ $d: 25px;
 .right {
   @extend .comfortaa;
   position: relative;
-  width: calc((100% - 90vh) / 2);
-  max-width: calc((100% - 90vh) / 2);
+  flex: 1 1 0;
+  min-width: 0;
   height: 95vh;
   padding: 1em;
   display: flex;
