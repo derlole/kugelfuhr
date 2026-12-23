@@ -3,6 +3,8 @@ name: Test and build
 on:
   push:
   pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -59,3 +61,56 @@ jobs:
           echo "Container did not become ready within 30 seconds."
           docker logs "$container_id"
           exit 1
+
+  publish-release-image:
+    name: Publish release image
+    needs: test-and-build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build release image
+        env:
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          image_tag="$(printf '%s' "$RELEASE_TAG" | sed 's/[^A-Za-z0-9_.-]/_/g')"
+          echo "IMAGE_TAG=$image_tag" >> "$GITHUB_ENV"
+          docker build --tag "$IMAGE_NAME:$image_tag" .
+
+      - name: Publish release image
+        env:
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+        shell: bash
+        run: |
+          docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+          if [ "${{ github.event.release.prerelease }}" = "false" ]; then
+            docker tag "$IMAGE_NAME:$IMAGE_TAG" "$IMAGE_NAME:latest"
+            docker push "$IMAGE_NAME:latest"
+          fi
+
+      - name: Attach image archive to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          archive="kugelfuhr-$IMAGE_TAG.tar.gz"
+          docker save "$IMAGE_NAME:$IMAGE_TAG" | gzip -1 > "$archive"
+          gh release upload "$RELEASE_TAG" "$archive" --clobber
