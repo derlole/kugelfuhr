@@ -1,0 +1,335 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { Game } = require('../server/models/game');
+const { Card } = require('../server/models/deck');
+const {
+  getJackMoves,
+  getControlledSpheres,
+  swapPairKey,
+  getMaximumSevenSteps,
+  getNormalMoveDestinations,
+  validateSevenPlan
+} = require('../server/models/rules');
+
+function card(value, gameValue) {
+  return new Card(
+    { symbol: '♠', name: 'spades' },
+    value,
+    value,
+    gameValue,
+    value,
+    0
+  );
+}
+
+function runningGame() {
+  const game = new Game('test');
+  game.gameStatus = 1;
+  game.currentPlayer = game.player1red;
+  game.startingPlayer = game.player1red;
+  game.round = 1;
+  game.syncBoard();
+  return game;
+}
+
+function put(sphere, game, pointId) {
+  sphere.setPosition(game, Number(pointId));
+  game.syncBoard();
+}
+
+test('each player enters the matching finish lane', () => {
+  const game = runningGame();
+  const cases = [
+    [game.player1red, 1098, 15],
+    [game.player2blue, 1023, 25],
+    [game.player3yellow, 1048, 35],
+    [game.player4green, 1073, 45]
+  ];
+
+  for (const [player, entry, finish] of cases) {
+    const sphere = player.ownedSpheres[0];
+    put(sphere, game, entry);
+    assert.ok(getNormalMoveDestinations(game, sphere, 1).includes(finish));
+  }
+});
+
+test('balls can pass empty finish fields but cannot pass occupied finish fields', () => {
+  const game = runningGame();
+  const green = game.player4green.ownedSpheres[0];
+  const otherGreen = game.player4green.ownedSpheres[1];
+  put(green, game, 45);
+
+  assert.ok(getNormalMoveDestinations(game, green, 2).includes(47));
+
+  put(otherGreen, game, 46);
+  assert.deepEqual(getNormalMoveDestinations(game, green, 2), []);
+});
+
+test('normal movement captures the destination and clears the origin', () => {
+  const game = runningGame();
+  const red = game.player1red.ownedSpheres[0];
+  const blue = game.player2blue.ownedSpheres[0];
+  put(red, game, 1002);
+  put(blue, game, 1004);
+  const two = card('2', [2]);
+  game.player1red.playedCard = two.id;
+  game.playedCards.push(two);
+
+  const check = red.checkMove(game, {
+    color: 'red',
+    sphereId: 1,
+    pointId: 1002,
+    destinationId: 1004,
+    cardId: two.id
+  }, game.player1red);
+
+  assert.equal(check.test, true);
+  assert.equal(red.moveSphere(game, 1004), true);
+  assert.equal(red.position, 1004);
+  assert.equal(blue.position, 21);
+  assert.equal(game.field.getPointById(1002).isSphereOn, false);
+  assert.equal(game.field.getPointById(1004).sphereColorOn, 'red');
+});
+
+test('a playable card prevents discarding while an unplayable hand may be discarded', () => {
+  const game = runningGame();
+  const ace = card('A', [1, 11, 0]);
+  const five = card('5', [5]);
+  game.player1red.deck.cards.push(ace, five);
+
+  assert.equal(game.player1red.checkCardThrowable(five.id, 1, game), false);
+  game.player1red.deck.cards = [five];
+  assert.equal(game.player1red.checkCardThrowable(five.id, 0, game), true);
+});
+
+test('an Ace remains playable when the client hand index is stale', () => {
+  const game = runningGame();
+  const filler = card('2', [2]);
+  const ace = card('A', [1, 11, 0]);
+  game.player1red.deck.cards = [filler, ace];
+
+  assert.equal(game.player1red.checkCardPlayable(ace.id, 0, game), true);
+  assert.equal(game.player1red.playCard(ace.id, 0, game.playedCards), ace);
+  assert.deepEqual(game.player1red.deck.cards, [filler]);
+});
+
+test('seven steps may be split across balls, but all seven are required when possible', () => {
+  const game = runningGame();
+  const [first, second] = game.player1red.ownedSpheres;
+  put(first, game, 1001);
+  put(second, game, 1010);
+
+  assert.equal(getMaximumSevenSteps(game.player1red, game), 7);
+  const valid = validateSevenPlan(game.player1red, game, [
+    { sphereId: 1, pointId: 1001, destinationId: 1003 },
+    { sphereId: 2, pointId: 1010, destinationId: 1015 }
+  ]);
+  const invalid = validateSevenPlan(game.player1red, game, [
+    { sphereId: 1, pointId: 1001, destinationId: 1007 }
+  ]);
+
+  assert.equal(valid.valid, true);
+  assert.equal(invalid.valid, false);
+});
+
+test('seven uses only the maximum possible number of steps when seven is blocked', () => {
+  const game = runningGame();
+  const first = game.player1red.ownedSpheres[0];
+  put(first, game, 15);
+
+  assert.equal(getMaximumSevenSteps(game.player1red, game), 3);
+  assert.equal(validateSevenPlan(game.player1red, game, [
+    { sphereId: 1, pointId: 15, destinationId: 18 }
+  ]).valid, true);
+  assert.equal(validateSevenPlan(game.player1red, game, [
+    { sphereId: 1, pointId: 15, destinationId: 17 }
+  ]).valid, false);
+});
+
+test('seven sends every ball it passes over back home', () => {
+  const game = runningGame();
+  const red = game.player1red.ownedSpheres[0];
+  const blue = game.player2blue.ownedSpheres[0];
+  put(red, game, 1001);
+  put(blue, game, 1003);
+
+  const result = validateSevenPlan(game.player1red, game, [
+    { sphereId: 1, pointId: 1001, destinationId: 1008 }
+  ]);
+  assert.equal(result.valid, true);
+  game.applySevenSnapshot(result.snapshot);
+  assert.equal(red.position, 1008);
+  assert.equal(blue.position, 21);
+});
+
+test('Jack swaps one own and one foreign ball, respects protected starts and round locks', () => {
+  const game = runningGame();
+  const red = game.player1red.ownedSpheres[0];
+  const otherRed = game.player1red.ownedSpheres[1];
+  const blue = game.player2blue.ownedSpheres[0];
+  put(red, game, 1001);
+  put(otherRed, game, 1003);
+  put(blue, game, 1002);
+
+  const moves = getJackMoves(game.player1red, game);
+  assert.equal(moves.some(move =>
+    move.ownSphere === red && move.foreignSphere === blue
+  ), true);
+  assert.equal(moves.some(move =>
+    move.ownSphere === red && move.foreignSphere === otherRed
+  ), false);
+
+  const green = game.player4green.ownedSpheres[0];
+  put(green, game, 1005);
+  game.roundSwapLog.push(swapPairKey(red, blue));
+  assert.equal(getJackMoves(game.player1red, game).some(move =>
+    move.ownSphere === red && move.foreignSphere === blue
+  ), false);
+  assert.equal(getJackMoves(game.player1red, game).some(move =>
+    move.ownSphere === red && move.foreignSphere === green
+  ), true);
+  assert.equal(getJackMoves(game.player2blue, game).some(move =>
+    move.ownSphere === blue && move.foreignSphere === red
+  ), false);
+
+  game.roundSwapLog = [];
+  put(blue, game, 1026);
+  assert.equal(getJackMoves(game.player1red, game).some(move =>
+    move.foreignSphere === blue
+  ), false);
+});
+
+test('Jack cannot swap balls in home or finish', () => {
+  const game = runningGame();
+  const red = game.player1red.ownedSpheres[0];
+  const homeBlue = game.player2blue.ownedSpheres[0];
+  const finishedYellow = game.player3yellow.ownedSpheres[0];
+  put(red, game, 1002);
+  put(finishedYellow, game, 35);
+
+  const moves = getJackMoves(game.player1red, game);
+  assert.equal(moves.some(move => move.foreignSphere === homeBlue), false);
+  assert.equal(moves.some(move => move.foreignSphere === finishedYellow), false);
+  assert.equal(moves.every(move => !move.foreignSphere.home && !move.foreignSphere.finish), true);
+});
+
+test('different same-color balls each may swap once with the same foreign ball', () => {
+  const game = runningGame();
+  const redOne = game.player1red.ownedSpheres[0];
+  const redTwo = game.player1red.ownedSpheres[1];
+  const yellow = game.player3yellow.ownedSpheres[0];
+  put(redOne, game, 1002);
+  put(redTwo, game, 1003);
+  put(yellow, game, 1004);
+
+  game.roundSwapLog.push(swapPairKey(redOne, yellow));
+
+  const moves = getJackMoves(game.player1red, game);
+  assert.equal(moves.some(move =>
+    move.ownSphere === redOne && move.foreignSphere === yellow
+  ), false);
+  assert.equal(moves.some(move =>
+    move.ownSphere === redTwo && move.foreignSphere === yellow
+  ), true);
+});
+
+test('turns skip empty hands and rounds use the intended 5/4-card cycle', () => {
+  const game = runningGame();
+  game.player2blue.deck.cards.push(card('2', [2]));
+  game.player3yellow.deck.cards.push(card('3', [3]));
+  game.player4green.deck.cards.push(card('4', [-4]));
+  game.player1red.deck.cards.push(card('5', [5]));
+  game.player2blue.deck.cards = [];
+
+  assert.equal(game.nextPlayer(), true);
+  assert.equal(game.currentPlayer, game.player3yellow);
+
+  game.players.forEach(player => player.deck.cards = []);
+  game.endRound();
+  assert.equal(game.roundDealCount, 4);
+  assert.equal(game.players.every(player => player.deck.cards.length === 4), true);
+  assert.equal(game.gameStatus, 5);
+
+  game.deck.cards = [];
+  game.players.forEach(player => player.deck.cards = []);
+  game.endRound();
+  assert.equal(game.roundDealCount, 5);
+  assert.equal(game.players.every(player => player.deck.cards.length === 5), true);
+});
+
+test('a player controls partner balls after all own balls are finished', () => {
+  const game = runningGame();
+  game.player1red.ownedSpheres.forEach((sphere, index) => {
+    put(sphere, game, 15 + index);
+  });
+  put(game.player3yellow.ownedSpheres[0], game, 1052);
+
+  assert.deepEqual(
+    getControlledSpheres(game.player1red, game),
+    game.player3yellow.ownedSpheres
+  );
+  assert.equal(
+    game.player1red.checkCardPlayable(
+      (game.player1red.deck.cards[0] = card('2', [2])).id,
+      0,
+      game
+    ),
+    true
+  );
+});
+
+test('finishing both team players records the winner and stops the game', () => {
+  const game = runningGame();
+  game.player1red.ownedSpheres.forEach((sphere, index) => put(sphere, game, 15 + index));
+  game.player3yellow.ownedSpheres.forEach((sphere, index) => put(sphere, game, 35 + index));
+
+  assert.equal(game.completeTurn(), 'game');
+  assert.equal(game.gameStatus, 4);
+  assert.deepEqual(game.winningTeam, ['red', 'yellow']);
+});
+
+test('frontend exposes the acting-player helper globally', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  assert.equal(vm.runInContext('typeof getActingPlayer', context), 'function');
+});
+
+test('frontend calculates only the default main-track move hint', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const gameState = runningGame();
+  put(gameState.player1red.ownedSpheres[0], gameState, 1010);
+  const game = JSON.parse(JSON.stringify(gameState));
+  const seven = card('7', [7]);
+  game.currentPlayer.playedCard = seven.id;
+  game.playedCards = [seven];
+  context.game = game;
+
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 1010)', context),
+    1017
+  );
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 45)', context),
+    null
+  );
+
+  const ace = card('A', [1, 11, 0]);
+  game.currentPlayer.playedCard = ace.id;
+  game.playedCards = [ace];
+  assert.equal(
+    vm.runInContext('getDefaultMoveHint(game, 12)', context),
+    1001
+  );
+});

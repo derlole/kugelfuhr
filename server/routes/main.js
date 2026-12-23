@@ -56,7 +56,7 @@ module.exports = (io) => {
         color,
         gameIndex,
         name,
-        mehtod: joinMethod
+        method: joinMethod
       }),
       gameName: global.games[gameIndex].name
     }); 
@@ -92,7 +92,18 @@ module.exports = (io) => {
     });
   });
   router.get('/win', (req, res) => {
-    return res.render('win', {title: ":D"})
+    const game = global.games[req.query.gameIndex];
+    if (!game || game.gameStatus !== 4) {
+      return res.redirect('/index');
+    }
+    const winnerNames = game.winningTeam
+      .map(color => game.players.find(player => player.color === color)?.name)
+      .filter(Boolean);
+    return res.render('win', {
+      title: 'Kugelfuhr - Gewonnen',
+      gameName: game.name,
+      winnerNames
+    });
   })
   router.get('/serverRestartError', (req, res) => {
     return res.render('restartError', {title: "sorry about that"})

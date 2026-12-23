@@ -151,16 +151,34 @@ points[86][0] -= 1.5;
 points[86][1] += 0.5;
 
 const graph = document.getElementById("graph");
-const graphWidth = graph.offsetWidth;
-const graphHeight = graph.offsetHeight;
+const referenceBoardSize = 855;
 
-// Transformiere Kurven-Koordinaten (x,y) in Pixel:
-const originPx = { x: graphWidth * 0.5, y: graphHeight * 0.5 }; // pixel origin
-const scale = 4.5; // groesse
+function layoutTrackPoints() {
+  const graphWidth = graph.offsetWidth;
+  const graphHeight = graph.offsetHeight;
+  const boardScale = Math.min(graphWidth, graphHeight) / referenceBoardSize;
+  const curveScale = 4.5 * boardScale;
+  const originPx = { x: graphWidth * 0.5, y: graphHeight * 0.5 };
+
+  document.documentElement.style.setProperty("--board-scale", boardScale);
+  graph.querySelectorAll(".boardTrackDot").forEach(dot => {
+    const x = Number(dot.dataset.curveX);
+    const y = Number(dot.dataset.curveY);
+    dot.style.left = `${originPx.x + x * curveScale}px`;
+    dot.style.top = `${originPx.y - y * curveScale}px`;
+  });
+  graph.querySelectorAll(".trackMilestone").forEach(marker => {
+    const x = Number(marker.dataset.curveX);
+    const y = Number(marker.dataset.curveY);
+    const normalX = Number(marker.dataset.normalX);
+    const normalY = Number(marker.dataset.normalY);
+    const outwardDistance = 24 * boardScale;
+    marker.style.left = `${originPx.x + x * curveScale + normalX * outwardDistance}px`;
+    marker.style.top = `${originPx.y - y * curveScale - normalY * outwardDistance}px`;
+  });
+}
 
 points.forEach(([x, y], i) => {
-  const px = originPx.x + x * scale;
-  const py = originPx.y - y * scale; // y-Achse nach oben
   const d = document.createElement("div");
   if (i + 1 == 39 || i + 1 == 62 || i + 1 == 40 || i + 1 == 61) {
     d.className = "inDot";
@@ -175,11 +193,14 @@ points.forEach(([x, y], i) => {
   } else {
     d.className = "dot";
   }
-  d.style.left = px + "px";
-  d.style.top = py + "px";
+  d.classList.add("boardTrackDot");
+  d.dataset.curveX = x;
+  d.dataset.curveY = y;
   d.title = `#${i + 1}: (${x.toFixed(3)}, ${y.toFixed(3)})`;
   graph.appendChild(d);
 });
+layoutTrackPoints();
+window.addEventListener("resize", layoutTrackPoints);
 
 //HOMES
 let nummerationIndex = 0;

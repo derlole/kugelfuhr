@@ -19,7 +19,7 @@ function getSphereIdAtPoint(pointId){
 function getSphereColorAtPoint(pointId){
     let sphereColor = null;
     gameInFront.players.forEach(player => {
-        const sph = player.ownedSpheres.find(s => s.position === pointId);
+        const sph = player.ownedSpheres.find(s => s.position == pointId);
         if(sph){
             sphereColor = sph.color;
         }
@@ -41,9 +41,46 @@ function getPlayerFromGameAndColor(game, color){
             return null;
     }
 }
+function getActingPlayer(game){
+    if(!game.currentPlayer.ownedSpheres.every(sphere => sphere.finish)){
+        return game.currentPlayer;
+    }
+    return game.players.find(player => player.color === game.currentPlayer.partnerColor);
+}
+function getDefaultMoveHint(game, originPointId){
+    if(!game || originPointId === null || game.currentPlayer.playedCard === null){
+        return null;
+    }
+    const card = game.playedCards.find(candidate =>
+        candidate.id === game.currentPlayer.playedCard
+    );
+    if(!card || card.gameValue.includes(100)){
+        return null;
+    }
+
+    const sphere = game.players
+        .flatMap(player => player.ownedSpheres)
+        .find(candidate => candidate.position == originPointId);
+    if(!sphere){
+        return null;
+    }
+
+    if(sphere.home && card.gameValue.includes(0)){
+        return getPlayerFromGameAndColor(game, sphere.color).homeExitFieldId;
+    }
+    if(originPointId < 1001 || originPointId > 1100){
+        return null;
+    }
+
+    const moveValue = card.gameValue.find(value => value !== 0 && value !== 100);
+    if(!Number.isFinite(moveValue)){
+        return null;
+    }
+    return 1001 + ((Number(originPointId) - 1001 + moveValue + 100) % 100);
+}
 // normal Move also go out of home full check and result to any conncted client
 function wantMoveSphere(pid, des, col, sphId, cardI){
-    if((col.toLowerCase() !== gameInFront.currentPlayer.color.toLowerCase())){
+    if((col.toLowerCase() !== getActingPlayer(gameInFront).color.toLowerCase())){
         showAndAutoHide('warning-div', 'Du bist nicht dran!', 3000);
         return
     }
@@ -55,7 +92,7 @@ function wantMoveSphere(pid, des, col, sphId, cardI){
     socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
 }
 function wantSwapSphere(pidY, pidF, colY, colF, sphIdY, sphIdF, cardI){
-    if((colY.toLowerCase() !== gameInFront.currentPlayer.color.toLowerCase())){
+    if((colY.toLowerCase() !== getActingPlayer(gameInFront).color.toLowerCase())){
         showAndAutoHide('warning-div', 'Du bist nicht dran!', 3000);
         return
     } 
@@ -67,7 +104,7 @@ function wantSwapSphere(pidY, pidF, colY, colF, sphIdY, sphIdF, cardI){
 
 }
 function wantMoveSpheresSeven(cardI, col, spheresMoveProfiles){
-    if((col.toLowerCase() !== gameInFront.currentPlayer.color.toLowerCase())){
+    if((col.toLowerCase() !== getActingPlayer(gameInFront).color.toLowerCase())){
         showAndAutoHide('warning-div', 'Du bist nicht dran!', 3000);
         return
     }
@@ -82,7 +119,7 @@ function wantMoveSpheresSeven(cardI, col, spheresMoveProfiles){
     if(!allFilled) return;
     const card = cardI
     const cardId = card ? card.id : null;
-    socket.emit('move_spheres_seven', {spheres: spheresMoveProfiles, gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, color: gameInFront.currentPlayer.color, cardId: cardId})
+    socket.emit('move_spheres_seven', {spheres: spheresMoveProfiles, gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, color: getActingPlayer(gameInFront).color, cardId: cardId})
     socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
 }
 function wantLayCard(cardIndex, col){
@@ -134,12 +171,12 @@ function checkoutTurn(){
 
     if(gameInFront.flowControl.state5.state !== 1){
         showAndAutoHide('warning-div', 'Du kannst deinen Zug noch nicht beenden!, Code: 3003', 3000);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 1, state2: 0, state3: 0, state4: 0, state5: 0}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 1, state2: 0, state3: 0, state4: 0, state5: 0}});
         return
     }
     if(gameInFront.currentPlayer.playedCard === null){
         showAndAutoHide('error-div', 'hdwgh? (NoPlayedCard), Code: 3004', 30000);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
         return
     }
     const foundCard = gameInFront.playedCards.find(
@@ -147,7 +184,7 @@ function checkoutTurn(){
     );
     if (!foundCard) {
         showAndAutoHide('error-div', 'hdwgh? (NoPlayedCardFound), Code: 3005', 30000);
-        socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
+        socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
         return
     }
     if(cardThrown){
@@ -168,7 +205,7 @@ function checkoutTurn(){
         });
         if(!allSelected){
             showAndAutoHide('warning-div', 'Du hast nicht alle Bewegungen für die 7 ausgewählt!, Code: 3006', 3000);
-            socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
+            socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
             cleanupSevenArrays();
             return
         }
@@ -185,7 +222,7 @@ function checkoutTurn(){
                 sphereId: getSphereIdAtPoint(from)
             });
         });
-        wantMoveSpheresSeven(foundCard, gameInFront.currentPlayer.color, moveProfiles);
+        wantMoveSpheresSeven(foundCard, getActingPlayer(gameInFront).color, moveProfiles);
 
         fieldsSlectedInStates34OnSeven = [[null, null],[null, null],[null, null],[null, null],[null, null],[null, null],[null, null]];
         fSIS34OSIndex = null;
@@ -194,16 +231,16 @@ function checkoutTurn(){
 
         if(fieldSelectedInState3 === null || fieldSelectedInState4 === null){
             showAndAutoHide('warning-div', 'Du hast nicht beide Kugeln für den Tausch ausgewählt!, Code: 3007', 3000);
-            socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
+            socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
             return
         }
         const ownSphereId = getSphereIdAtPoint(fieldSelectedInState3);
         const foreignSphereId = getSphereIdAtPoint(fieldSelectedInState4);
-        const ownColor = gameInFront.currentPlayer.color;
+        const ownColor = getActingPlayer(gameInFront).color;
         const foreignColor = getSphereColorAtPoint(fieldSelectedInState4);
         if(!foreignColor || !ownColor || !ownSphereId || !foreignSphereId){
             showAndAutoHide('warning-div', 'Fehler beim Ermitteln der Kugeln für den Tausch!, Code: 3071', 3000);
-            socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
+            socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
             return
         }
         wantSwapSphere(fieldSelectedInState3, fieldSelectedInState4, ownColor, foreignColor, ownSphereId, foreignSphereId, foundCard);
@@ -215,16 +252,16 @@ function checkoutTurn(){
 
         if(fieldSelectedInState3 === null || fieldSelectedInState4 === null){
             showAndAutoHide('warning-div', 'Du hast nicht beide Punkte für eine Bewegung ausgewählt!, Code: 3008', 3000);
-            socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
+            socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
             return
         }
         const sphereId = getSphereIdAtPoint(fieldSelectedInState3);
         if(!sphereId){
             showAndAutoHide('warning-div', 'Fehler beim Ermitteln der Kugel für die Bewegung!, Code: 3081', 3000);
-            socket.emit('requestStateChange', {gameId: gameInFront.gameId, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
+            socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 1, state4: 0, state5: 0}});
             return
         }
-        wantMoveSphere(fieldSelectedInState3, fieldSelectedInState4, gameInFront.currentPlayer.color, sphereId, foundCard);
+        wantMoveSphere(fieldSelectedInState3, fieldSelectedInState4, getActingPlayer(gameInFront).color, sphereId, foundCard);
 
         fieldSelectedInState3 = null;
         fieldSelectedInState4 = null;
@@ -235,10 +272,10 @@ function confirmExchange(){
     if(gameInFront.gameStatus != 5){
         return showAndAutoHide('warning-div', 'Es werden gerade keine Karten getauscht, Code: 7000', 3000);
     }
-    if(!activeCardIndex || !activeCardId){
+    if(activeCardIndex === null || !activeCardId){
         return showAndAutoHide('warning-div', 'Karte nicht richtig ausgewählt, Code: 7001', 3000);
     }
-    socket.emit('confirm_exchange', { cardIndex: activeCardIndex, cardId: activeCardId, col: wantedColor, gameId: gameInFront.gameId})
+    socket.emit('confirm_exchange', { cardIndex: activeCardIndex, cardId: activeCardId, col: wantedColor, gameId: gameInFront.gameId, playerId: getPlayerFromGameAndColor(gameInFront, wantedColor).playerid})
 
     activeCardId = null
     activeCardIndex = null

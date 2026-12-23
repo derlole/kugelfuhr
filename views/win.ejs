@@ -2,11 +2,8 @@
 <link rel="stylesheet" href="/css/board.css">
 
 <div style="text-align:center;">
-    <h1 id="winGameName"></h1>
-    <h2 style="text-decoration:underline;">Auswertung</h2>
+    <h1><%= gameName %></h1>
+    <h2 style="text-decoration:underline;">Gewonnen haben</h2>
+    <p><%= winnerNames.join(' und ') %></p>
     <img src="/img/partyshark.png" alt="Party Hai"/>
 </div>
-
-
-
-<script src="/js/winGen.js"></script>

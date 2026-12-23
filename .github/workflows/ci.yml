@@ -1,0 +1,138 @@
+name: Test and build
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build Docker image
+        run: docker build --tag kugelfuhr:ci .
+
+      - name: Smoke-test container on host network
+        shell: bash
+        run: |
+          start_command="docker run --detach --network host kugelfuhr:ci"
+          echo "Start command: $start_command"
+          container_id="$(docker run --detach --network host kugelfuhr:ci)"
+          cleanup() {
+            docker rm --force "$container_id" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for attempt in {1..30}; do
+            if [ "$(docker inspect --format '{{.State.Running}}' "$container_id")" != "true" ]; then
+              echo "Container exited before it became ready."
+              docker logs "$container_id"
+              exit 1
+            fi
+
+            if curl --fail --silent http://127.0.0.1:3033/index >/dev/null 2>&1; then
+              echo "Container is ready at http://localhost:3033/index."
+              echo "Start it with: docker run --rm --network host kugelfuhr:ci"
+              exit 0
+            fi
+            sleep 1
+          done
+
+          echo "Container did not become ready within 30 seconds."
+          docker logs "$container_id"
+          exit 1
+
+  publish-release-image:
+    name: Publish release image
+    needs: test-and-build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          package_version="$(node --print "require('./package.json').version")"
+          lock_version="$(node --print "require('./package-lock.json').version")"
+          root_lock_version="$(node --print "require('./package-lock.json').packages[''].version")"
+          expected_tag="v$package_version"
+
+          if [ "$lock_version" != "$package_version" ] || [ "$root_lock_version" != "$package_version" ]; then
+            echo "::error::package-lock.json versions do not match package.json version $package_version."
+            exit 1
+          fi
+
+          if [ "$RELEASE_TAG" != "$expected_tag" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match '$expected_tag'. Update package files or use the matching tag."
+            exit 1
+          fi
+
+          echo "Release tag matches package version $package_version."
+
+      - name: Build release image
+        env:
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          image_tag="$(printf '%s' "$RELEASE_TAG" | sed 's/[^A-Za-z0-9_.-]/_/g')"
+          echo "IMAGE_TAG=$image_tag" >> "$GITHUB_ENV"
+          docker build --tag "$IMAGE_NAME:$image_tag" .
+
+      - name: Publish release image
+        env:
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+        shell: bash
+        run: |
+          docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+          if [ "${{ github.event.release.prerelease }}" = "false" ]; then
+            docker tag "$IMAGE_NAME:$IMAGE_TAG" "$IMAGE_NAME:latest"
+            docker push "$IMAGE_NAME:latest"
+          fi
+
+      - name: Attach image archive to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          archive="kugelfuhr-$IMAGE_TAG.tar.gz"
+          docker save "$IMAGE_NAME:$IMAGE_TAG" | gzip -1 > "$archive"
+          gh release upload "$RELEASE_TAG" "$archive" --clobber

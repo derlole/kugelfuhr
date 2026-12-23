@@ -40,6 +40,9 @@ function reInitOther(newGame){
 
 }
 function reInitAll(newGame){
+    fieldSelectedInState3 = null;
+    fieldSelectedInState4 = null;
+    cleanupSevenArrays();
     reInitField(newGame)
     reInitCards(newGame)
     reInitOther(newGame)
@@ -55,6 +58,10 @@ function checkGameStateForFishes(state){
 }
 
 function reInit(string, newGame){
+    if(newGame.gameStatus == 4){
+        window.location.href = `/win?gameIndex=${encodeURIComponent(newGame.gameId)}`;
+        return;
+    }
     instanciateOrRemoveSphereEventListeners(gameInFront)
     checkGameStateForFishes(newGame.gameStatus)
     switch (string) {
