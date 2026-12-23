@@ -333,3 +333,59 @@ test('frontend calculates only the default main-track move hint', () => {
     1001
   );
 });
+
+test('a rejected discard does not make the next card confirmation look like a discard', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const emitted = [];
+  const context = vm.createContext({
+    document: {
+      getElementById() {
+        return {
+          classList: {
+            contains: () => true
+          }
+        };
+      },
+      querySelectorAll: () => []
+    },
+    showAndAutoHide() {},
+    socket: {
+      emit(event, data) {
+        emitted.push({ event, data });
+      }
+    }
+  });
+  vm.runInContext(source, context);
+
+  const game = runningGame();
+  const discardedCandidate = card('2', [2]);
+  game.currentPlayer.deck.cards.push(discardedCandidate);
+  context.gameInFront = game;
+  context.activeCardId = discardedCandidate.id;
+  context.activeCardIndex = game.currentPlayer.deck.cards.length - 1;
+
+  vm.runInContext('throwCardTrigger()', context);
+
+  game.currentPlayer.playedCard = discardedCandidate.id;
+  game.currentPlayer.pendingDiscard = false;
+  game.playedCards.push(discardedCandidate);
+  game.flowControl.state5.state = 1;
+  put(game.currentPlayer.ownedSpheres[0], game, 1001);
+  vm.runInContext(`
+    fieldSelectedInState3 = 1001;
+    fieldSelectedInState4 = 1003;
+    checkoutTurn();
+  `, context);
+
+  assert.equal(
+    emitted.some(entry => entry.event === 'end_turn_and_do_nothing'),
+    false
+  );
+  assert.equal(
+    emitted.some(entry => entry.event === 'move_sphere'),
+    true
+  );
+});
