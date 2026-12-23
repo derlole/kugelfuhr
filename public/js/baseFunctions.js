@@ -132,7 +132,6 @@ function wantLayCard(cardIndex, col){
     socket.emit('play_card', {gameId: gameInFront.gameId, cardId: cardId, cardIndex: cardIndex, playerId: gameInFront.currentPlayer.playerid})
     //create eventListeners for Spheres of col
 }
-let cardThrown = false
 function wantThrowCard(cardIndex, col){
     if((col.toLowerCase() !== gameInFront.currentPlayer.color.toLowerCase())){
         showAndAutoHide('warning-div', 'Du bist nicht dran!', 3000);
@@ -141,7 +140,6 @@ function wantThrowCard(cardIndex, col){
     const card = gameInFront.currentPlayer.deck.cards[cardIndex];
     const cardId = card ? card.id : null;
     socket.emit('throw_card', {gameId: gameInFront.gameId, cardId: cardId, cardIndex: cardIndex, playerId: gameInFront.currentPlayer.playerid})
-    cardThrown = true
 }
 
 function layCardTrigger(){
@@ -187,8 +185,7 @@ function checkoutTurn(){
         socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
         return
     }
-    if(cardThrown){
-        cardThrown = false
+    if(gameInFront.currentPlayer.pendingDiscard){
         socket.emit('end_turn_and_do_nothing', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid})
         socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
 
