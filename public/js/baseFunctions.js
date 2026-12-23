@@ -172,6 +172,11 @@ function checkoutTurn(){
         socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 1, state2: 0, state3: 0, state4: 0, state5: 0}});
         return
     }
+    if(gameInFront.currentPlayer.pendingDiscard){
+        socket.emit('end_turn_and_do_nothing', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid})
+        socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
+        return
+    }
     if(gameInFront.currentPlayer.playedCard === null){
         showAndAutoHide('error-div', 'hdwgh? (NoPlayedCard), Code: 3004', 30000);
         socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
@@ -183,12 +188,6 @@ function checkoutTurn(){
     if (!foundCard) {
         showAndAutoHide('error-div', 'hdwgh? (NoPlayedCardFound), Code: 3005', 30000);
         socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 2, state2: 2, state3: 2, state4: 2, state5: 2}});
-        return
-    }
-    if(gameInFront.currentPlayer.pendingDiscard){
-        socket.emit('end_turn_and_do_nothing', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid})
-        socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
-
         return
     }
     if(foundCard.gameValue.includes(7)){
