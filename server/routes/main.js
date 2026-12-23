@@ -105,6 +105,21 @@ module.exports = (io) => {
       winnerNames
     });
   })
+  router.get('/win-preview', (req, res) => {
+    const winners = req.query.winners;
+    const winnerNames = Array.isArray(winners)
+      ? winners
+      : String(winners || 'Rot, Gelb')
+          .split(',')
+          .map(name => name.trim())
+          .filter(Boolean);
+
+    return res.render('win', {
+      title: 'Kugelfuhr - Gewinnvorschau',
+      gameName: req.query.gameName || 'Kugelfuhr Vorschau',
+      winnerNames
+    });
+  })
   router.get('/serverRestartError', (req, res) => {
     return res.render('restartError', {title: "sorry about that"})
   })

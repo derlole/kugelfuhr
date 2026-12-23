@@ -20,6 +20,18 @@ Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Der Host-Netw
 
 Die GitHub Action führt bei Pushes und Pull Requests die Unit-Tests aus, baut anschließend das Docker-Image und prüft den Container über das Host-Netzwerk.
 
+Temporäre Gewinnvorschau:
+
+```text
+http://localhost:3033/win-preview
+```
+
+Spielname und Gewinner können für die Vorschau angepasst werden:
+
+```text
+http://localhost:3033/win-preview?gameName=Testspiel&winners=Alice,Bob
+```
+
 ## Release-Image
 
 Beim Veröffentlichen eines GitHub-Releases wird das getestete Image unter folgendem Namen nach GitHub Container Registry veröffentlicht:
