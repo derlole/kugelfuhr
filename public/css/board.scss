@@ -21,6 +21,8 @@ $d: 25px;
   --board-size: min(90vh, calc(100vw - 32rem));
   --board-margin: clamp(8px, 2vh, 20px);
   --board-scale: 1;
+  --card-content-scale: 1;
+  --flow-content-scale: 1;
 }
 
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap');
@@ -40,6 +42,14 @@ body {
   justify-content: center; /* horizontal zentrieren */
   align-items: center; /* vertikal zentrieren */
   overflow: hidden;
+}
+
+.gameScene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .inactiveBody{

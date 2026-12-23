@@ -596,3 +596,72 @@ test('only configured admin credentials can delete a game', async () => {
     else process.env.ADMIN_PASSWORD = previousPassword;
   }
 });
+
+test('view calibration clamps and persists card and flow scales', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'viewCalibration.js'),
+    'utf8'
+  );
+  const elements = {};
+  const createElement = id => ({
+    id,
+    disabled: false,
+    textContent: '',
+    addEventListener() {},
+    showModal() {},
+    close() {}
+  });
+  [
+    'viewCalibrationDialog',
+    'viewScaleOutput',
+    'viewSettingsButton',
+    'closeViewCalibration',
+    'decreaseViewScale',
+    'increaseViewScale',
+    'resetViewScale'
+  ].forEach(id => {
+    elements[id] = createElement(id);
+  });
+  const stored = new Map([['kugelfuhr-content-scale', '0.6']]);
+  const context = vm.createContext({
+    console,
+    document: {
+      documentElement: {
+        style: {
+          values: {},
+          setProperty(name, value) {
+            this.values[name] = value;
+          }
+        }
+      },
+      getElementById(id) {
+        return elements[id];
+      }
+    },
+    localStorage: {
+      getItem(key) {
+        return stored.get(key) || null;
+      },
+      setItem(key, value) {
+        stored.set(key, value);
+      }
+    }
+  });
+
+  vm.runInContext(source, context);
+  assert.equal(
+    context.document.documentElement.style.values['--card-content-scale'],
+    0.7
+  );
+  assert.equal(
+    context.document.documentElement.style.values['--flow-content-scale'],
+    0.7
+  );
+  assert.equal(elements.decreaseViewScale.disabled, true);
+  assert.equal(elements.viewScaleOutput.textContent, '70%');
+
+  vm.runInContext('setViewScale(5)', context);
+  assert.equal(stored.get('kugelfuhr-content-scale'), '1.1');
+  assert.equal(elements.increaseViewScale.disabled, true);
+  assert.equal(elements.viewScaleOutput.textContent, '110%');
+});
