@@ -145,6 +145,50 @@
   font-size: 2.25em;
 }
 
+.gameTitleButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: inherit;
+  color: inherit;
+  font: inherit;
+}
+
+.leaveGameDialog {
+  max-width: min(92vw, 32rem);
+}
+
+.leaveGameDialog p {
+  line-height: 1.5;
+}
+
+.leaveGameActions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.leaveGameActions button {
+  min-height: 2.5rem;
+  padding: 0.6rem 1rem;
+  border: 2px solid #9a8a6e;
+  border-radius: 10px;
+  background: #dfc7a0;
+  color: #68583e;
+  font-family: Comfortaa;
+  cursor: pointer;
+}
+
+.leaveGameActions .dangerButton {
+  border-color: #cb4c51;
+  background: #ff595e;
+  color: white;
+}
+
 .right {
   position: relative;
   flex: 1 1 0;

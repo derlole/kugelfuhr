@@ -51,7 +51,9 @@ module.exports = (io, socket) => {
             return;
         }
         if(game.startableGame){
-            game.initStartGame()
+            if (!game.resumeAfterPlayerReturns()) {
+                game.initStartGame()
+            }
         }
         authorize(game, targetPlayer)
         global.scheduleGameBackup();
@@ -60,6 +62,39 @@ module.exports = (io, socket) => {
         }
         io.emit('new_game_state', { changeString: 'player', changedObject: targetPlayer, newGame: game, init: 'all' });
         io.emit('backend_info', { message: `${data.name} dem Spiel beigetreten`, code: 9999, gameIndex: data.gameIndex });
+    });
+
+    socket.on('leave_game', (data, acknowledge) => {
+        const game = global.games[data.gameId];
+        const player = game && game.players.find(candidate =>
+            candidate.playerid === data.playerId &&
+            socket.data.players &&
+            socket.data.players[data.gameId] === candidate.playerid
+        );
+        if (!game || !player) {
+            if (acknowledge) acknowledge({ error: 'Spiel oder Spieler nicht gefunden.' });
+            return;
+        }
+
+        const playerName = player.name;
+        if (!game.removePlayer(player)) {
+            if (acknowledge) acknowledge({ error: 'Spieler ist diesem Spiel nicht mehr zugeordnet.' });
+            return;
+        }
+        delete socket.data.players[data.gameId];
+        global.scheduleGameBackup();
+        io.emit('new_game_state', {
+            changeString: 'player',
+            changedObject: player,
+            newGame: game,
+            init: 'all'
+        });
+        io.emit('backend_info', {
+            message: `${playerName} hat das Spiel verlassen.`,
+            code: 9999,
+            gameIndex: game.gameId
+        });
+        if (acknowledge) acknowledge({ success: true });
     });
 
     socket.on('rejoin_player', (data, acknowledge) => {

@@ -37,6 +37,7 @@ class Game {
         this.startableGame = false;
         this.winningTeam = null;
         this.gameStatus = 0
+        this.pausedFromStatus = null;
         Object.defineProperty(this, 'inviteToken', {
             value: null,
             writable: true,
@@ -169,6 +170,44 @@ class Game {
         }else{
             this.startableGame = false
         }
+    }
+    removePlayer(player) {
+        if (!this.players.includes(player) || player.name === null) return false;
+
+        if (this.gameStatus !== 6) {
+            this.pausedFromStatus = this.gameStatus;
+        }
+        player.name = null;
+        player.regeneratePlayerId();
+        this.checkStartable();
+        this.gameStatus = 6;
+        this.flowControl.states.forEach(state => {
+            state.state = 0;
+        });
+        return true;
+    }
+    resumeAfterPlayerReturns() {
+        if (!this.startableGame || this.pausedFromStatus === null) return false;
+        this.gameStatus = this.pausedFromStatus;
+        this.pausedFromStatus = null;
+        this.flowControl.resetStatesForNextPlayer();
+        if (this.gameStatus === 5) {
+            this.flowControl.states.forEach(state => {
+                state.state = 0;
+            });
+        } else if (this.gameStatus === 1 && this.currentPlayer?.pendingDiscard) {
+            this.flowControl.states.forEach(state => {
+                state.state = 2;
+            });
+            this.flowControl.state5.state = 1;
+        } else if (this.gameStatus === 1 && this.currentPlayer?.playedCard !== null) {
+            this.flowControl.state1.state = 2;
+            this.flowControl.state2.state = 2;
+            this.flowControl.state3.state = 1;
+            this.flowControl.state4.state = 0;
+            this.flowControl.state5.state = 0;
+        }
+        return true;
     }
     initStartGame(){
         if (this.gameStatus !== 6) return false;
