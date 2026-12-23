@@ -281,7 +281,7 @@ function getMaximumSevenSteps(player, game) {
 
 function findSevenSegmentStates(game, snapshot, movingKey, destinationId, remaining) {
   const results = [];
-  const queue = [{ snapshot, steps: 0 }];
+  const queue = [{ snapshot, steps: 0, enteredFinish: false }];
   const seen = new Set();
 
   while (queue.length > 0) {
@@ -293,13 +293,25 @@ function findSevenSegmentStates(game, snapshot, movingKey, destinationId, remain
     if (current.steps >= remaining) continue;
 
     for (const next of nextSevenStates(game, current.snapshot, movingKey)) {
+      const nextPointId = next.get(movingKey).pointId;
+      const movingColor = next.get(movingKey).color;
+      const enteredFinish = current.enteredFinish ||
+        FINISH_FIELDS_BY_COLOR[movingColor].includes(nextPointId);
       const signature = stateSignature(next);
-      if (seen.has(`${movingKey}:${current.steps + 1}:${signature}`)) continue;
-      seen.add(`${movingKey}:${current.steps + 1}:${signature}`);
-      queue.push({ snapshot: next, steps: current.steps + 1 });
+      if (seen.has(`${movingKey}:${current.steps + 1}:${enteredFinish}:${signature}`)) continue;
+      seen.add(`${movingKey}:${current.steps + 1}:${enteredFinish}:${signature}`);
+      queue.push({
+        snapshot: next,
+        steps: current.steps + 1,
+        enteredFinish
+      });
     }
   }
   return results;
+}
+
+function hasSevenContinuation(game, snapshot, controlledKeys) {
+  return controlledKeys.some(key => nextSevenStates(game, snapshot, key).length > 0);
 }
 
 function validateSevenPlan(player, game, profiles) {
@@ -315,9 +327,13 @@ function validateSevenPlan(player, game, profiles) {
   const controlledSpheres = getControlledSpheres(player, game);
   const controlledKeys = new Set(controlledSpheres.map(sphereKey));
 
-  function applyProfiles(snapshot, index, usedSteps) {
+  function applyProfiles(snapshot, index, usedSteps, enteredFinish) {
     if (index === profiles.length) {
-      return usedSteps === requiredSteps ? { snapshot, usedSteps } : null;
+      const finishedWithBlockedFinishLane = enteredFinish &&
+        !hasSevenContinuation(game, snapshot, [...controlledKeys]);
+      return usedSteps === requiredSteps || finishedWithBlockedFinishLane
+        ? { snapshot, usedSteps }
+        : null;
     }
 
     const profile = profiles[index];
@@ -342,21 +358,27 @@ function validateSevenPlan(player, game, profiles) {
       const result = applyProfiles(
         candidate.snapshot,
         index + 1,
-        usedSteps + candidate.steps
+        usedSteps + candidate.steps,
+        enteredFinish || candidate.enteredFinish
       );
       if (result) return result;
     }
     return null;
   }
 
-  const result = applyProfiles(createSnapshot(game), 0, 0);
+  const result = applyProfiles(createSnapshot(game), 0, 0, false);
   if (!result) {
     return {
       valid: false,
       message: `Die 7 muss so weit wie möglich gezogen werden; hier sind ${requiredSteps} Schritt(e) möglich.`
     };
   }
-  return { valid: true, snapshot: result.snapshot, requiredSteps };
+  return {
+    valid: true,
+    snapshot: result.snapshot,
+    requiredSteps,
+    usedSteps: result.usedSteps
+  };
 }
 
 function applySnapshot(game, snapshot) {

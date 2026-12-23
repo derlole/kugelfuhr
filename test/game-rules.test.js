@@ -149,6 +149,39 @@ test('seven uses only the maximum possible number of steps when seven is blocked
   ]).valid, false);
 });
 
+test('seven may leave unused steps after filling the final finish fields', () => {
+  const game = runningGame();
+  const outside = game.player1red.ownedSpheres[0];
+  const inFinish = game.player1red.ownedSpheres[1];
+  put(outside, game, 1098);
+  put(inFinish, game, 17);
+
+  assert.equal(getMaximumSevenSteps(game.player1red, game), 7);
+
+  const result = validateSevenPlan(game.player1red, game, [
+    { sphereId: 2, pointId: 17, destinationId: 18 },
+    { sphereId: 1, pointId: 1098, destinationId: 17 }
+  ]);
+
+  assert.equal(result.valid, true);
+  assert.equal(result.usedSteps, 4);
+  game.applySevenSnapshot(result.snapshot);
+  assert.equal(inFinish.position, 18);
+  assert.equal(outside.position, 17);
+});
+
+test('seven may not stop early when a controlled sphere can still move', () => {
+  const game = runningGame();
+  put(game.player1red.ownedSpheres[0], game, 1098);
+  put(game.player1red.ownedSpheres[1], game, 17);
+
+  const result = validateSevenPlan(game.player1red, game, [
+    { sphereId: 2, pointId: 17, destinationId: 18 }
+  ]);
+
+  assert.equal(result.valid, false);
+});
+
 test('seven sends every ball it passes over back home', () => {
   const game = runningGame();
   const red = game.player1red.ownedSpheres[0];
