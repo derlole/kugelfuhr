@@ -665,3 +665,36 @@ test('view calibration clamps and persists card and flow scales', () => {
   assert.equal(elements.increaseViewScale.disabled, true);
   assert.equal(elements.viewScaleOutput.textContent, '110%');
 });
+
+test('leaving a running game frees the color and pauses until it is replaced', () => {
+  const game = runningGame();
+  const player = game.player3yellow;
+  player.name = 'Gelb';
+  player.regeneratePlayerId();
+  game.player1red.name = 'Rot';
+  game.player2blue.name = 'Blau';
+  game.player4green.name = 'Grün';
+  game.checkStartable();
+  const cardCount = player.deck.cards.length;
+  const spherePositions = player.ownedSpheres.map(sphere => sphere.position);
+
+  assert.equal(game.removePlayer(player), true);
+  assert.equal(player.name, null);
+  assert.equal(game.startableGame, false);
+  assert.equal(game.gameStatus, 6);
+  assert.equal(game.pausedFromStatus, 1);
+  assert.deepEqual(game.flowControl.states.map(state => state.state), [0, 0, 0, 0, 0]);
+
+  const replacement = game.addPlayer('Neu Gelb', 'yellow');
+  assert.equal(replacement, player);
+  assert.equal(game.startableGame, true);
+  assert.equal(game.resumeAfterPlayerReturns(), true);
+  assert.equal(game.gameStatus, 1);
+  assert.equal(game.pausedFromStatus, null);
+  assert.equal(player.deck.cards.length, cardCount);
+  assert.deepEqual(
+    player.ownedSpheres.map(sphere => sphere.position),
+    spherePositions
+  );
+  assert.deepEqual(game.flowControl.states.map(state => state.state), [1, 0, 0, 0, 0]);
+});

@@ -12,7 +12,9 @@
     <div style="display: none;" id="global_var"><%= global %></div>
     <script src="/js/genGlobalVarInfo.js"></script>
     <div class="left">
-        <h1 class="title">Kugelfuhr</h1>
+        <h1 class="title">
+            <button type="button" class="gameTitleButton" onclick="openLeaveGameDialog()">Kugelfuhr</button>
+        </h1>
         <p>Spielbezeichnung: <%= gameName %></p>
         <div id="playerList" class="playerList">
             <h2>Spitmieler:</h2>
@@ -80,6 +82,15 @@
     <p class="viewCalibrationHint">Die Einstellung wird nur in diesem Browser gespeichert.</p>
 </dialog>
 
+<dialog id="leaveGameDialog" class="viewCalibrationDialog leaveGameDialog">
+    <h2>Spiel verlassen?</h2>
+    <p>Du verlässt dieses laufende Spiel. Deine Farbe wird für einen anderen Spieler freigegeben und alle verbleibenden Spieler sehen bis zur Wiederbesetzung den Wartebildschirm.</p>
+    <div class="leaveGameActions">
+        <button type="button" id="cancelLeaveGame">Im Spiel bleiben</button>
+        <button type="button" id="confirmLeaveGame" class="dangerButton">Zur Hauptseite</button>
+    </div>
+</dialog>
+
     <div class="hidden" id="aq_par" style="position: absolute; width: 100vw; height: 100vh;">
         <canvas id="aquarium" class="inactiveBody"></canvas>
             <img id="sharkGif" class="" src="/img/schnappishark.gif" style="position:absolute; height:auto;">
@@ -99,3 +110,4 @@
 <script src="/js/fishGen.js"></script>
 <script src="/js/exchangeGen.js"></script>
 <script src="/js/viewCalibration.js"></script>
+<script src="/js/leaveGame.js"></script>
