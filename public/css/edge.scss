@@ -17,6 +17,146 @@ $point: #dfc7a0;
 $border: #9a8a6e;
 $d: 25px;
 
+.viewSettingsButton {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10020;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid $border;
+  border-radius: 50%;
+  background: $point;
+  color: $purple;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.viewCalibrationDialog {
+  width: min(92vw, 36rem);
+  border: 3px solid $border;
+  border-radius: 14px;
+  background: $background;
+  color: $purple;
+  font-family: Comfortaa;
+  text-align: center;
+}
+
+.viewCalibrationDialog::backdrop {
+  background: rgba(104, 88, 62, 0.72);
+}
+
+.viewCalibrationClose {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: $purple;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.calibrationSamples {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+.calibrationSample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.calibrationCardTarget {
+  width: 94px;
+  aspect-ratio: 2 / 3;
+  outline: 3px dashed $border;
+  display: grid;
+  place-items: center;
+}
+
+.calibrationCardPreview {
+  box-sizing: border-box;
+  width: 94px;
+  aspect-ratio: 2 / 3;
+  border: 2px solid #979797;
+  border-radius: 6px;
+  background: white;
+  color: black;
+  font-family: serif;
+  font-size: 1.3rem;
+  transform: none;
+}
+
+.calibrationCardPreview span {
+  font-size: calc(3rem * var(--card-content-scale));
+}
+
+.calibrationButtonTarget {
+  width: 170px;
+  height: 44px;
+  outline: 3px dashed $border;
+  display: grid;
+  place-items: center;
+}
+
+.calibrationButtonPreview {
+  box-sizing: border-box;
+  width: 170px;
+  height: 44px;
+  border: 2px solid $border;
+  border-radius: 10px;
+  background: $point;
+  display: grid;
+  place-items: center;
+  transform: none;
+  font-size: calc(1rem * var(--flow-content-scale));
+}
+
+.viewCalibrationControls {
+  display: grid;
+  grid-template-columns: 3rem 6rem 3rem;
+  gap: 1rem;
+  justify-content: center;
+  align-items: center;
+  margin-top: 1.75rem;
+}
+
+.viewCalibrationControls button,
+.viewCalibrationReset {
+  min-height: 2.5rem;
+  border: 2px solid $border;
+  border-radius: 10px;
+  background: $point;
+  color: $purple;
+  font-family: Comfortaa;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+#viewScaleOutput {
+  font-size: 1.25rem;
+}
+
+.viewCalibrationReset {
+  padding: 0.4rem 1rem;
+  font-size: 0.9rem;
+}
+
+.viewCalibrationHint {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .calibrationSamples {
+    grid-template-columns: 1fr;
+  }
+}
+
 @import url("https://fonts.googleapis.com/css2?family=Barrio&family=Comfortaa:wght@700&display=swap");
 
 .comfortaa {
@@ -78,7 +218,8 @@ h2{
   position: absolute;
   transition: transform 0.5s;
   box-sizing: border-box;
-  
+  container-type: inline-size;
+  overflow: hidden;
 }
 .card:hover {
   transform: translateY(-1em) scale(1.05);
@@ -121,7 +262,7 @@ h2{
   align-items: center;
 
   p{
-    font-size: 1.5em;
+    font-size: calc(19cqw * var(--card-content-scale));
     margin: 0.05em;
     line-height: 1em;
   }
@@ -136,11 +277,11 @@ h2{
   color: black;
 }
 .ass{
-  font-size: 6em;
+  font-size: calc(70cqw * var(--card-content-scale));
   margin:0;
 }
 .cardFontSize{
-  font-size: 3.4em;
+  font-size: calc(42cqw * var(--card-content-scale));
   margin:0;
   padding: 0;
   p{
@@ -148,7 +289,7 @@ h2{
   }
 }
 .cardMidBase{
-  height: calc(8cqw * 1.5);
+  height: 150cqw;
   margin: 0;
   padding: 10px 0;
   width: 100%;
@@ -225,6 +366,8 @@ h2{
    transition: none;
   box-sizing: border-box;
   cursor: pointer;
+  container-type: inline-size;
+  overflow: hidden;
 }
 
 // .ablageCard:hover {
@@ -323,6 +466,13 @@ h2{
   padding: 0.5em 1em;
   border-radius: 10px;
   font-family: Comfortaa;
+  font-size: calc(1em * var(--flow-content-scale));
+  padding: calc(0.5em * var(--flow-content-scale)) calc(1em * var(--flow-content-scale));
+}
+
+.cardMid svg {
+  width: 70cqw;
+  height: 70cqw;
 }
 
 @mixin flowStepActive($border-color, $background-color, $text-color) {
@@ -350,9 +500,10 @@ h2{
   .stepButton {
     background-color: $border-color; // oder eigene Farbe
     border: 2px solid $text-color;
-    padding: 0.5em 1em;
+    padding: calc(0.5em * var(--flow-content-scale)) calc(1em * var(--flow-content-scale));
     border-radius: 10px;
     font-family: Comfortaa;
+    font-size: calc(1em * var(--flow-content-scale));
     transition: transform 0.5s ease, background-color 0.5s ease, border 0.5s ease;
   }
 

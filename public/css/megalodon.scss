@@ -99,6 +99,11 @@ body {
 .lobbyJoinPanel .name{
   width: 100%;
 }
+.lobbyJoinPanel .name .inpPlayerName{
+  display: block;
+  width: 100%;
+  margin: 0;
+}
 .lobbyJoinPanel .color{
   align-self: center;
   width: auto;
@@ -146,13 +151,44 @@ body {
   font-weight: bold;
 }
 .createGameDialog{
-  width: min(90vw, 30em);
+  box-sizing: border-box;
+  width: min(90vw, 30rem);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 3px solid $border;
   border-radius: 14px;
   background: $background;
   color: $purple;
   font-family: Comfortaa;
   text-align: center;
+}
+.createGameDialog,
+.createGameDialog *{
+  max-width: 100%;
+}
+.createGameDialog label{
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+.createGameDialog .inpPlayerName{
+  max-width: 100%;
+}
+.createGameDialog .inpPlayerName:focus{
+  box-shadow: 0 0 0 3px $background !important;
+}
+.createGameDialog .joinBtn{
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .createGameDialog::backdrop{
   background: rgba(104, 88, 62, 0.65);
@@ -162,6 +198,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 1em;
+  width: 100%;
+  max-width: 100%;
 }
 .createGameForm.hidden{
   display: none;

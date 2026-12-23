@@ -5,6 +5,8 @@
 <script src="/js/infoGen.js"></script>
 <link rel="stylesheet" href="/css/edge.css">
 <link rel="stylesheet" href="/css/board.css">
+<button type="button" id="viewSettingsButton" class="viewSettingsButton" aria-label="Ansicht kalibrieren">⚙</button>
+<div id="gameScene" class="gameScene">
     <div id ="frame" class="colorInfoBlue"></div>
 
     <div style="display: none;" id="global_var"><%= global %></div>
@@ -47,6 +49,37 @@
             <div id="hand"></div>
         </div>
     </div>
+</div>
+
+<dialog id="viewCalibrationDialog" class="viewCalibrationDialog">
+    <button type="button" id="closeViewCalibration" class="viewCalibrationClose" aria-label="Kalibrierung schließen">×</button>
+    <h2>Karteninhalte kalibrieren</h2>
+    <p>Verkleinere die Inhalte, bis Symbole und Aktionsbuttons in die Rahmen passen. Das Spielfeld bleibt dabei unverändert.</p>
+
+    <div class="calibrationSamples">
+        <div class="calibrationSample">
+            <strong>Karte</strong>
+            <div class="calibrationCardTarget">
+                <div class="calibrationCardPreview">A<br><span>♠</span></div>
+            </div>
+        </div>
+        <div class="calibrationSample">
+            <strong>Aktionsbutton</strong>
+            <div class="calibrationButtonTarget">
+                <div class="calibrationButtonPreview">Bestätigen</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="viewCalibrationControls">
+        <button type="button" id="decreaseViewScale" aria-label="Ansicht verkleinern">−</button>
+        <output id="viewScaleOutput">100%</output>
+        <button type="button" id="increaseViewScale" aria-label="Ansicht vergrößern">+</button>
+    </div>
+    <button type="button" id="resetViewScale" class="viewCalibrationReset">Zurücksetzen</button>
+    <p class="viewCalibrationHint">Die Einstellung wird nur in diesem Browser gespeichert.</p>
+</dialog>
+
     <div class="hidden" id="aq_par" style="position: absolute; width: 100vw; height: 100vh;">
         <canvas id="aquarium" class="inactiveBody"></canvas>
             <img id="sharkGif" class="" src="/img/schnappishark.gif" style="position:absolute; height:auto;">
@@ -65,3 +98,4 @@
 <script src="/js/socketio_base_com.js"></script>
 <script src="/js/fishGen.js"></script>
 <script src="/js/exchangeGen.js"></script>
+<script src="/js/viewCalibration.js"></script>
