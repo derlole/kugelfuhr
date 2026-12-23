@@ -422,3 +422,40 @@ test('a rejected discard does not make the next card confirmation look like a di
     true
   );
 });
+
+test('a pending discard can be confirmed after a frontend reload', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const emitted = [];
+  const context = vm.createContext({
+    document: {
+      getElementById() {
+        throw new Error('Discard confirmation must not depend on the rendered UI');
+      },
+      querySelectorAll: () => []
+    },
+    showAndAutoHide() {},
+    socket: {
+      emit(event, data) {
+        emitted.push({ event, data });
+      }
+    }
+  });
+  vm.runInContext(source, context);
+
+  const game = runningGame();
+  game.flowControl.state5.state = 1;
+  game.currentPlayer.pendingDiscard = true;
+  game.currentPlayer.playedCard = null;
+  game.playedCards = [];
+  context.gameInFront = game;
+
+  vm.runInContext('checkoutTurn()', context);
+
+  assert.deepEqual(
+    emitted.map(entry => entry.event),
+    ['end_turn_and_do_nothing', 'check_round_end_and_execute']
+  );
+});
