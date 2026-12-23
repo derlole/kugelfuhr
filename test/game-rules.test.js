@@ -459,3 +459,49 @@ test('a pending discard can be confirmed after a frontend reload', () => {
     ['end_turn_and_do_nothing', 'check_round_end_and_execute']
   );
 });
+
+test('rejoining during a played move restores sphere selection', () => {
+  const game = runningGame();
+  const player = game.player1red;
+  const played = player.deck.cards[0] || card('2', [2]);
+  player.deck.cards = [played];
+  player.playCard(played.id, 0, game.playedCards);
+  game.flowControl.state1.state = 2;
+  game.flowControl.state2.state = 2;
+  game.flowControl.state3.state = 2;
+  game.flowControl.state4.state = 2;
+  game.flowControl.state5.state = 1;
+
+  const handlers = {};
+  const socket = {
+    data: {},
+    on(event, handler) {
+      handlers[event] = handler;
+    }
+  };
+  const messages = [];
+  const io = {
+    emit(event, data) {
+      messages.push({ event, data });
+    }
+  };
+  global.games = [game];
+  game.gameId = 0;
+  const registerLoginHandlers = require('../server/sockets/login');
+  registerLoginHandlers(io, socket);
+
+  let response;
+  handlers.rejoin_player(
+    { gameIndex: 0, name: player.name, color: player.color },
+    result => {
+      response = result;
+    }
+  );
+
+  assert.equal(response.game, game);
+  assert.deepEqual(
+    game.flowControl.states.map(state => state.state),
+    [2, 2, 1, 0, 0]
+  );
+  assert.equal(player.playedCard, played.id);
+});

@@ -74,6 +74,15 @@ module.exports = (io, socket) => {
             candidate.color === data.color.toLowerCase()
         );
         authorize(game, player)
+        if (player === game.currentPlayer &&
+            player.playedCard !== null &&
+            !player.pendingDiscard) {
+            game.flowControl.state1.state = 2;
+            game.flowControl.state2.state = 2;
+            game.flowControl.state3.state = 1;
+            game.flowControl.state4.state = 0;
+            game.flowControl.state5.state = 0;
+        }
         if (acknowledge) acknowledge({ game });
         io.emit('backend_info', { message: `${data.name} ist dem Spiel wieder beigetreten`, code: 9999, gameIndex: data.gameIndex });
     });
