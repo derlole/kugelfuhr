@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const os = require('node:os');
+const { GameStore } = require('../server/services/gameStore');
+const { createInviteToken, getNextGameId } = require('../ext/initGame');
 const { Game } = require('../server/models/game');
 const { Card } = require('../server/models/deck');
 const {
@@ -504,4 +507,41 @@ test('rejoining during a played move restores sphere selection', () => {
     [2, 2, 1, 0, 0]
   );
   assert.equal(player.playedCard, played.id);
+});
+
+test('unfinished games are restored with live methods and private invite tokens', () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kugelfuhr-store-'));
+  const game = runningGame();
+  game.gameId = 4;
+  game.name = 'Gesicherter Tintenfisch';
+  game.inviteToken = '123456';
+  const finished = new Game('old-lifecycle');
+  finished.gameId = 5;
+  finished.gameStatus = 4;
+  const store = new GameStore(dataDir);
+
+  try {
+    store.save([, , , , game, finished]);
+    const restored = store.load('new-lifecycle');
+    const restoredGame = restored[4];
+
+    assert.equal(restored[5], undefined);
+    assert.equal(restoredGame.lifecycleId, 'new-lifecycle');
+    assert.equal(restoredGame.inviteToken, '123456');
+    assert.equal(restoredGame.currentPlayer, restoredGame.player1red);
+    assert.equal(restoredGame.startingPlayer, restoredGame.player1red);
+    assert.equal(typeof restoredGame.completeTurn, 'function');
+    assert.equal(typeof restoredGame.field.getPointById, 'function');
+    assert.equal(typeof restoredGame.currentPlayer.drawCard, 'function');
+    assert.equal(getNextGameId(restored), 5);
+    assert.equal(JSON.stringify(restoredGame).includes('123456'), false);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('invite tokens are exactly six digits', () => {
+  for (let index = 0; index < 20; index++) {
+    assert.match(createInviteToken(), /^\d{6}$/);
+  }
 });

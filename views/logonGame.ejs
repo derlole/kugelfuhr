@@ -4,24 +4,33 @@
 
 
 <div id="globGames" style="display: none;"><%= globalGames %></div>
+<div id="lobbyConfig" style="display: none;"><%= JSON.stringify({ selectedGame, inviteToken }) %></div>
 <script>
     function genGames(globalGames) {
         const container = document.getElementById('chooseGameDiv')
         container.innerHTML = ''; // vorherigen Inhalt löschen
 
-        globalGames.forEach((game, index) => {
+        globalGames.forEach((game) => {
             const h4 = document.createElement('h4');
             h4.className = 'gameOption';
-            h4.textContent = game.name;
+            h4.dataset.gameId = game.gameId;
+            h4.textContent = `${game.name}${game.protected ? ' 🔒' : ''}`;
             // Click-Handler setzen
             h4.onclick = function () {
-                setWantGame(index, this);
+                setWantGame(game.gameId, this);
             };
             container.appendChild(h4);
         });
+
+        const createGame = document.createElement('h4');
+        createGame.className = 'gameOption createGameOption';
+        createGame.textContent = '+ Neues Spiel erstellen';
+        createGame.onclick = openCreateGameDialog;
+        container.appendChild(createGame);
     }
 
     let globalGames = JSON.parse(document.getElementById("globGames").textContent)
+    const lobbyConfig = JSON.parse(document.getElementById("lobbyConfig").textContent)
     console.log('[GLOBGMES] ' + globalGames)
 </script>
 
@@ -39,6 +48,31 @@
             <h4 onclick="setWantGame(0, this)" class="gameOption">Game A</h4>
             <h4 onclick="setWantGame(1, this)" class="gameOption">Game B</h4>
         </div>
+    </div>
+
+    <dialog id="createGameDialog" class="createGameDialog">
+        <button type="button" class="dialogClose" onclick="closeCreateGameDialog()" aria-label="Dialog schließen">×</button>
+        <div id="createGameForm" class="createGameForm">
+            <h2>Neues Spiel erstellen</h2>
+            <p>Der Spielname wird automatisch erzeugt.</p>
+            <label>
+                <input id="protectGame" type="checkbox"/>
+                Mit 6-stelligem Einladungscode
+            </label>
+            <button type="button" onclick="requestGameCreation()" class="joinBtn">Spiel erstellen</button>
+        </div>
+        <div id="inviteInfo" class="inviteInfo hidden">
+            <h2>Spiel erstellt</h2>
+            <p>Einladungscode: <strong id="inviteToken"></strong></p>
+            <input id="inviteLink" type="text" readonly/>
+            <button type="button" onclick="copyInviteLink()" class="joinBtn">Link kopieren</button>
+            <button type="button" onclick="closeCreateGameDialog()" class="joinBtn">Fertig</button>
+        </div>
+    </dialog>
+
+    <div class="name inviteCode">
+        <h3>Einladungscode (falls geschützt):</h3>
+        <input id="inviteTokenInput" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="inpPlayerName" placeholder="123456"/>
     </div>
 
     <div class="color">
@@ -63,5 +97,12 @@
 <script src="/js/logonFunctions.js"></script>
 <script>
     genGames(globalGames)
+    if (lobbyConfig.inviteToken) {
+        document.getElementById('inviteTokenInput').value = lobbyConfig.inviteToken
+    }
+    if (lobbyConfig.selectedGame !== '') {
+        const selected = document.querySelector(`[data-game-id="${lobbyConfig.selectedGame}"]`)
+        if (selected) setWantGame(Number(lobbyConfig.selectedGame), selected)
+    }
 </script>
 <!-- <script src="/js/gameNameGen.js"></script> -->

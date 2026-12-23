@@ -2,6 +2,7 @@ let wantedColor = null // Red, Blue, Yellow, Green
 let wantedName = null
 let joinMethod = null // admin for no checks, rejoin, join
 let joinedGame = null
+let inviteToken = null
 
 const data = JSON.parse(document.getElementById('playerVars').textContent)
 
@@ -9,6 +10,7 @@ wantedColor = data.color
 joinedGame = data.gameIndex
 wantedName = data.name
 joinMethod = data.method || data.mehtod
+inviteToken = data.token || null
 async function getGame(){
     try {
         const response = await fetch(`/requestData/game?gameIndex=${encodeURIComponent(joinedGame)}`, {
@@ -46,7 +48,7 @@ function finalRegistry(){
             }
         )
     }else if(joinMethod == 'join'){
-        socket.emit('join_game', {name: wantedName, color: wantedColor, gameIndex: joinedGame})
+        socket.emit('join_game', {name: wantedName, color: wantedColor, gameIndex: joinedGame, token: inviteToken})
     }else{
         showAndAutoHide('error-div', `Error-Message: Ein unbehandelter Frontend error wurde erkannt (Auth), Error-code: 4444`, 7000);
     }

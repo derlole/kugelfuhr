@@ -25,6 +25,56 @@ function devLogon(){
     wantGameNr = 0
     wantedName = 'MyName'
 }
+function openCreateGameDialog(){
+    const dialog = document.getElementById('createGameDialog')
+    document.getElementById('createGameForm').classList.remove('hidden')
+    document.getElementById('inviteInfo').classList.add('hidden')
+    document.getElementById('protectGame').checked = false
+    dialog.showModal()
+}
+function closeCreateGameDialog(){
+    document.getElementById('createGameDialog').close()
+}
+async function requestGameCreation(){
+    const protectedGame = document.getElementById('protectGame').checked
+    const response = await fetch('/logonGame/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ protected: protectedGame })
+    })
+    if(!response.ok){
+        showAndAutoHide('error-div', 'Das Spiel konnte nicht erstellt werden.', 7000)
+        return
+    }
+
+    const result = await response.json()
+    globalGames.push(result.game)
+    genGames(globalGames)
+    const option = document.querySelector(`[data-game-id="${result.game.gameId}"]`)
+    if(option) setWantGame(result.game.gameId, option)
+
+    const inviteInfo = document.getElementById('inviteInfo')
+    const inviteToken = document.getElementById('inviteToken')
+    const inviteTokenInput = document.getElementById('inviteTokenInput')
+    const inviteLink = document.getElementById('inviteLink')
+    inviteInfo.classList.remove('hidden')
+    document.getElementById('createGameForm').classList.add('hidden')
+    inviteToken.textContent = result.inviteToken || 'Keiner'
+    inviteTokenInput.value = result.inviteToken || ''
+    inviteLink.value = result.inviteUrl
+}
+async function copyInviteLink(){
+    const inviteLink = document.getElementById('inviteLink').value
+    try {
+        await navigator.clipboard.writeText(inviteLink)
+        showAndAutoHide('message-div', 'Einladungslink kopiert.', 3000)
+    } catch (error) {
+        document.getElementById('inviteLink').select()
+        showAndAutoHide('warning-div', 'Link konnte nicht automatisch kopiert werden.', 5000)
+    }
+}
 function requestGameJoin(){
     //uncomment in real application
     //devLogon()
@@ -39,7 +89,8 @@ function requestGameJoin(){
         showAndAutoHide('warning-div', `Du benötigst einen Namen, um dem Spiel beizutreten`, 7000);
         return
     }
-    const data = {name: wantedName, color: wantCol, gameIndex: wantGameNr}
+    const inviteToken = document.getElementById('inviteTokenInput').value.trim()
+    const data = {name: wantedName, color: wantCol, gameIndex: wantGameNr, token: inviteToken}
     fetch('/logonGame/join', {
         method: 'POST',
         headers: {
@@ -58,7 +109,8 @@ function requestGameJoin(){
             const params = new URLSearchParams({
             color: wantCol,
             gameIndex: wantGameNr,
-            name: wantedName
+            name: wantedName,
+            token: inviteToken
             });
             window.location.href = `/dashboard?${params.toString()}`;
             return; 
@@ -68,7 +120,7 @@ function requestGameJoin(){
     })
     .then(result => {
         if(!result) return
-        if(result.code == 1500 || result.code == 1502 || result.code == 1503){
+        if([1500, 1502, 1503, 1504].includes(result.code)){
             showAndAutoHide('error-div', `Error-Message: ${result.message}, Error-code: ${result.code}, Thrown by backend`, 7000);
             return
         }else{
