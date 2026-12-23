@@ -33,4 +33,4 @@ class FlowControl {
     }
 }
 
-module.exports = { FlowControl }
+module.exports = { FlowControl, State }

@@ -19,6 +19,23 @@ module.exports = (io) => {
         return null;
     }
   }
+  function getPublicGames() {
+    return global.games.filter(Boolean).map(game => ({
+      gameId: game.gameId,
+      name: game.name,
+      protected: Boolean(game.inviteToken),
+      gameStatus: game.gameStatus,
+      occupiedColors: game.players
+        .filter(player => player.name !== null)
+        .map(player => player.color)
+    }));
+  }
+  function canJoinProtectedGame(game, name, color, token) {
+    if (!game.inviteToken) return true;
+    const player = getPlayerFromColor(color, game.gameId);
+    if (player && player.name === name) return true;
+    return String(token || '') === game.inviteToken;
+  }
   router.get('/', (req, res) => {
     res.redirect('/dashboard');
   });
@@ -30,10 +47,14 @@ module.exports = (io) => {
     // }
 
     // Extract query parameters
-    const { color, gameIndex, name } = req.query;
+    const { color, gameIndex, name, token } = req.query;
     var joinMethod
     if((!color)||(!gameIndex)||(!name)){
       return res.redirect('/index')
+    }
+    const game = global.games[gameIndex];
+    if (!game || !canJoinProtectedGame(game, name, color, token)) {
+      return res.redirect(`/index?gameIndex=${encodeURIComponent(gameIndex)}`)
     }
     var rejoinablePlayer = getPlayerFromColor(color, gameIndex)
     if(!rejoinablePlayer){
@@ -56,13 +77,19 @@ module.exports = (io) => {
         color,
         gameIndex,
         name,
-        method: joinMethod
+        method: joinMethod,
+        token: token || null
       }),
       gameName: global.games[gameIndex].name
     }); 
   });
    router.get('/index', (req, res) => {
-    res.render('logonGame', { title: 'Kugelfuhr', globalGames: JSON.stringify(global.games)}); // index.ejs im views-Ordner
+     res.render('logonGame', {
+       title: 'Kugelfuhr',
+       globalGames: JSON.stringify(getPublicGames()),
+       selectedGame: req.query.gameIndex || '',
+       inviteToken: req.query.token || ''
+     }); // index.ejs im views-Ordner
   });
   router.get('/login', (req, res) => {
     res.redirect('/dashboard');

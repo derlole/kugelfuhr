@@ -1,4 +1,5 @@
 const { Game } = require('../server/models/game');
+const crypto = require('node:crypto');
 
 class Nom{
     constructor(name, art, end){
@@ -152,6 +153,22 @@ function initDefaultGame(gameId, lifecycleId){
 
     return game
 }
+function getNextGameId(games = global.games) {
+    const ids = games
+        .filter(Boolean)
+        .map(game => Number(game.gameId))
+        .filter(Number.isInteger);
+    return ids.length === 0 ? 0 : Math.max(...ids) + 1;
+}
+function createInviteToken() {
+    return String(crypto.randomInt(100000, 1000000));
+}
+function createGame(lifecycleId, requireInviteToken = false) {
+    const gameId = getNextGameId();
+    const game = initDefaultGame(gameId, lifecycleId);
+    game.inviteToken = requireInviteToken ? createInviteToken() : null;
+    return game;
+}
 function initGlobals(){
     global.suits = {
         hearts: '♥',
@@ -184,4 +201,12 @@ function forcePlayableNoChecks(gameId){
 }
 
 
-module.exports = { initDefaultGame, initGlobals, initGameWithGameConfig, forcePlayableNoChecks };
+module.exports = {
+    initDefaultGame,
+    initGlobals,
+    initGameWithGameConfig,
+    forcePlayableNoChecks,
+    getNextGameId,
+    createInviteToken,
+    createGame
+};
