@@ -11,6 +11,9 @@
         container.innerHTML = ''; // vorherigen Inhalt löschen
 
         globalGames.forEach((game) => {
+            const row = document.createElement('div');
+            row.className = 'gameOptionRow';
+
             const h4 = document.createElement('h4');
             h4.className = 'gameOption';
             h4.dataset.gameId = game.gameId;
@@ -19,7 +22,16 @@
             h4.onclick = function () {
                 setWantGame(game.gameId, this);
             };
-            container.appendChild(h4);
+            row.appendChild(h4);
+
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'deleteGameButton';
+            deleteButton.textContent = 'Löschen';
+            deleteButton.setAttribute('aria-label', `${game.name} löschen`);
+            deleteButton.onclick = event => openDeleteGameDialog(event, game);
+            row.appendChild(deleteButton);
+            container.appendChild(row);
         });
 
         const createGame = document.createElement('h4');
@@ -68,6 +80,22 @@
             <button type="button" onclick="copyInviteLink()" class="joinBtn">Link kopieren</button>
             <button type="button" onclick="closeCreateGameDialog()" class="joinBtn">Fertig</button>
         </div>
+    </dialog>
+
+    <dialog id="deleteGameDialog" class="createGameDialog">
+        <button type="button" class="dialogClose" onclick="closeDeleteGameDialog()" aria-label="Dialog schließen">×</button>
+        <h2>Spiel löschen</h2>
+        <p id="deleteGameName"></p>
+        <label>
+            Admin-Benutzername
+            <input id="adminUsername" type="text" class="inpPlayerName" autocomplete="username"/>
+        </label>
+        <label>
+            Admin-Passwort
+            <input id="adminPassword" type="password" class="inpPlayerName" autocomplete="current-password"/>
+        </label>
+        <p id="deleteGameError" class="deleteGameError" role="alert"></p>
+        <button type="button" onclick="requestGameDeletion()" class="joinBtn deleteConfirmButton">Spiel endgültig löschen</button>
     </dialog>
 
     <div class="name inviteCode">

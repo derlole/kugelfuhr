@@ -133,6 +133,39 @@ body {
   width: 75%;
 }
 
+.gameOptionRow {
+  width: 75%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.gameOptionRow .gameOption {
+  flex: 1;
+  width: auto;
+}
+
+.deleteGameButton {
+  border: 2px solid #cb4c51;
+  border-radius: 8px;
+  background: #ff595e;
+  color: white;
+  font-family: Comfortaa;
+  padding: 0.5em;
+  cursor: pointer;
+}
+
+.deleteConfirmButton {
+  background: #ff595e;
+  color: white;
+}
+
+.deleteGameError {
+  min-height: 1.2em;
+  color: #cb4c51;
+}
+
 .gameOption:hover {
   background-color: #9a8a6e;
 }

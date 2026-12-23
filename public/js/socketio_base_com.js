@@ -59,3 +59,8 @@ socket.on('new_game_state', (data) => {
     gameInFront = data.newGame
     reInit(data.init, gameInFront)
 })
+socket.on('game_deleted', (data) => {
+    if(gameInFront && Number(data.gameId) === Number(gameInFront.gameId)) {
+        window.location.href = '/index'
+    }
+})

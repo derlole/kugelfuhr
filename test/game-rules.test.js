@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const os = require('node:os');
 const { GameStore } = require('../server/services/gameStore');
 const { createInviteToken, getNextGameId } = require('../ext/initGame');
+const express = require('express');
 const { Game } = require('../server/models/game');
 const { Card } = require('../server/models/deck');
 const {
@@ -543,5 +544,55 @@ test('unfinished games are restored with live methods and private invite tokens'
 test('invite tokens are exactly six digits', () => {
   for (let index = 0; index < 20; index++) {
     assert.match(createInviteToken(), /^\d{6}$/);
+  }
+});
+
+test('only configured admin credentials can delete a game', async () => {
+  const previousUsername = process.env.ADMIN_USERNAME;
+  const previousPassword = process.env.ADMIN_PASSWORD;
+  process.env.ADMIN_USERNAME = 'admin';
+  process.env.ADMIN_PASSWORD = 'secret';
+  const previousGames = global.games;
+  const previousSchedule = global.scheduleGameBackup;
+  const game = runningGame();
+  game.gameId = 0;
+  global.games = [game];
+  global.scheduleGameBackup = () => {};
+  const broadcasts = [];
+  const io = {
+    emit(event, data) {
+      broadcasts.push({ event, data });
+    }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use('/logonGame', require('../server/routes/login')(io));
+  const server = app.listen(0);
+
+  try {
+    await new Promise(resolve => server.once('listening', resolve));
+    const port = server.address().port;
+    const request = credentials => fetch(
+      `http://127.0.0.1:${port}/logonGame/games/0`,
+      {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials)
+      }
+    );
+
+    assert.equal((await request({ username: 'admin', password: 'wrong' })).status, 401);
+    assert.equal(global.games[0], game);
+    assert.equal((await request({ username: 'admin', password: 'secret' })).status, 204);
+    assert.equal(global.games[0], undefined);
+    assert.deepEqual(broadcasts, [{ event: 'game_deleted', data: { gameId: 0 } }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.games = previousGames;
+    global.scheduleGameBackup = previousSchedule;
+    if (previousUsername === undefined) delete process.env.ADMIN_USERNAME;
+    else process.env.ADMIN_USERNAME = previousUsername;
+    if (previousPassword === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = previousPassword;
   }
 });

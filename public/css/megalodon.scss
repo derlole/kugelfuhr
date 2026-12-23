@@ -139,6 +139,34 @@ body {
   margin: 0.25em;
   width: 75%;
 }
+.gameOptionRow{
+  width: 75%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+.gameOptionRow .gameOption{
+  flex: 1;
+  width: auto;
+}
+.deleteGameButton{
+  border: 2px solid $darkred;
+  border-radius: 8px;
+  background: $red;
+  color: white;
+  font-family: Comfortaa;
+  padding: 0.5em;
+  cursor: pointer;
+}
+.deleteConfirmButton{
+  background: $red;
+  color: white;
+}
+.deleteGameError{
+  min-height: 1.2em;
+  color: $darkred;
+}
 .gameOption:hover{
   background-color: $border;
 }

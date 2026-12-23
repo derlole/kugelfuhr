@@ -3,6 +3,7 @@
 let wantCol = null
 let wantGameNr = null
 let wantedName
+let gameIdToDelete = null
 function setWantColor(col, element){
     wantCol = col
     const options = element.parentElement.querySelectorAll('div')
@@ -14,7 +15,7 @@ function setWantColor(col, element){
 function setWantGame(gameNr, element){
     wantGameNr = gameNr 
 
-    const options = element.parentElement.querySelectorAll('h4')
+    const options = document.querySelectorAll('.gameOption')
     options.forEach(div => {
         div.classList.remove('chosenGame');
     });
@@ -35,6 +36,49 @@ function openCreateGameDialog(){
 function closeCreateGameDialog(){
     document.getElementById('createGameDialog').close()
 }
+function openDeleteGameDialog(event, game){
+    event.stopPropagation()
+    gameIdToDelete = game.gameId
+    document.getElementById('deleteGameName').textContent = `„${game.name}“ wirklich löschen?`
+    document.getElementById('adminUsername').value = ''
+    document.getElementById('adminPassword').value = ''
+    document.getElementById('deleteGameError').textContent = ''
+    document.getElementById('deleteGameDialog').showModal()
+}
+function closeDeleteGameDialog(){
+    document.getElementById('deleteGameDialog').close()
+    gameIdToDelete = null
+}
+async function requestGameDeletion(){
+    if(gameIdToDelete === null) return
+    const response = await fetch(`/logonGame/games/${gameIdToDelete}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            username: document.getElementById('adminUsername').value,
+            password: document.getElementById('adminPassword').value
+        })
+    })
+    if(!response.ok){
+        const result = await response.json()
+        document.getElementById('deleteGameError').textContent =
+            result.message || 'Spiel konnte nicht gelöscht werden.'
+        return
+    }
+
+    globalGames = globalGames.filter(game => game.gameId !== gameIdToDelete)
+    if(wantGameNr === gameIdToDelete) wantGameNr = null
+    closeDeleteGameDialog()
+    genGames(globalGames)
+    showAndAutoHide('message-div', 'Spiel wurde gelöscht.', 5000)
+}
+socket.on('game_deleted', data => {
+    globalGames = globalGames.filter(game => game.gameId !== Number(data.gameId))
+    if(wantGameNr === Number(data.gameId)) wantGameNr = null
+    genGames(globalGames)
+})
 async function requestGameCreation(){
     const protectedGame = document.getElementById('protectGame').checked
     const response = await fetch('/logonGame/create', {

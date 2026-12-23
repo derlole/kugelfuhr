@@ -16,6 +16,18 @@ Ohne `--rm` startet der Container im Hintergrund mit:
 docker run --detach -p 3033:3033/tcp -v kugelfuhr-data:/data kugelfuhr
 ```
 
+Für die Admin-Löschung lokale Konfiguration aus `.env` anlegen:
+
+```bash
+copy .env.example .env
+```
+
+Danach `ADMIN_USERNAME` und `ADMIN_PASSWORD` in `.env` setzen. Beim Docker-Start die Datei mitgeben:
+
+```bash
+docker run --detach --env-file .env -p 3033:3033 -v kugelfuhr-data:/data kugelfuhr
+```
+
 Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Der Host-Network-Modus wird von Docker Desktop nur unterstützt, wenn die Host-Netzwerk-Funktion aktiviert ist. Das benannte Volume `kugelfuhr-data` speichert laufende Spiele außerhalb des Containers unter `/data`.
 
 Auf Docker Desktop ist alternativ ein direkter Port mit persistenter Speicherung möglich:

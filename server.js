@@ -1,5 +1,9 @@
 const express = require('express');
 const path = require('path');
+const fs = require('node:fs');
+if (typeof process.loadEnvFile === 'function' && fs.existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 const expressLayouts = require('express-ejs-layouts');
 const session = require('express-session');
 const http = require('http');              

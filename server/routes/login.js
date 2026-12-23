@@ -1,11 +1,37 @@
 const { createGame } = require('../../ext/initGame');
+const { isAdminConfigured, isAdminRequestValid } = require('../services/adminAuth');
 
 module.exports = (io) => {
     const express = require('express');
     const router = express.Router();
 
     router.post('/admin', (req, res) => {
-        //impl
+        if (!isAdminConfigured()) {
+            return res.status(503).json({ message: 'Admin-Zugang ist nicht konfiguriert.', code: 1700 });
+        }
+        if (!isAdminRequestValid(req.body.username, req.body.password)) {
+            return res.status(401).json({ message: 'Admin-Benutzername oder Passwort ist falsch.', code: 1701 });
+        }
+        return res.sendStatus(200);
+    })
+    router.delete('/games/:gameId', (req, res) => {
+        if (!isAdminConfigured()) {
+            return res.status(503).json({ message: 'Admin-Zugang ist nicht konfiguriert.', code: 1700 });
+        }
+        if (!isAdminRequestValid(req.body.username, req.body.password)) {
+            return res.status(401).json({ message: 'Admin-Benutzername oder Passwort ist falsch.', code: 1701 });
+        }
+
+        const gameId = Number(req.params.gameId);
+        const game = Number.isInteger(gameId) ? global.games[gameId] : null;
+        if (!game) {
+            return res.status(404).json({ message: 'Spiel nicht gefunden.', code: 1702 });
+        }
+
+        delete global.games[gameId];
+        global.scheduleGameBackup();
+        io.emit('game_deleted', { gameId });
+        return res.sendStatus(204);
     })
     router.post('/create', (req, res) => {
         const requireInviteToken = req.body.protected === true;
