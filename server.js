@@ -6,6 +6,7 @@ const http = require('http');
 const { Server } = require('socket.io');    
 const { Game } = require('./server/models/game')
 const { initDefaultGame, initGlobals, forcePlayableNoChecks } = require('./ext/initGame')
+const { GameStore } = require('./server/services/gameStore');
 const moveHandler = require('./server/sockets/move');
 const loginHandler = require('./server/sockets/login');
 const otherHandler = require('./server/sockets/other')
@@ -51,10 +52,30 @@ app.use('/requestData', require('./server/routes/requestData')(io))
 // ================== Globale Variablen ==================
 global.games = []
 global.lifecycle = Math.random().toString(36).substr(2, 9);
+const gameStore = new GameStore();
 
 // =================== Init of Testgame ===================
 initGlobals()
-initDefaultGame(0, global.lifecycle)
+global.games = gameStore.load(global.lifecycle);
+if (!global.games.some(Boolean)) {
+  initDefaultGame(0, global.lifecycle);
+}
+let backupTimer = null;
+global.scheduleGameBackup = () => {
+  clearTimeout(backupTimer);
+  backupTimer = setTimeout(() => {
+    try {
+      gameStore.save(global.games);
+    } catch (error) {
+      console.error('[BACKUP--] Games could not be saved:', error);
+    }
+  }, 50);
+  backupTimer.unref();
+};
+global.scheduleGameBackup();
+setInterval(() => {
+  global.scheduleGameBackup();
+}, 5000).unref();
 //forcePlayableNoChecks(0)
 
 // ================== Socket.IO-Logik ==================
@@ -64,6 +85,9 @@ io.on('connection', (socket) => {
     moveHandler(io, socket);
     loginHandler(io, socket);
     otherHandler(io, socket);
+    socket.onAny(() => {
+      global.scheduleGameBackup();
+    });
     io.emit("lifecycle", {lfc: global.lifecycle}) // global for every game no differetial betwen gamIndex or Player, because the lfc is the same in every restartcycle of the server
     socket.on('disconnect', () => {
     console.log(`[SOCKETIO] Client getrennt: ${socket.id}`);
@@ -77,11 +101,21 @@ function notifyShutdown() {
 
 // Listen for termination signals
 process.on('SIGINT', () => {
+  try {
+    gameStore.save(global.games);
+  } catch (error) {
+    console.error('[BACKUP--] Games could not be saved during shutdown:', error);
+  }
   notifyShutdown();
   setTimeout(() => process.exit(0), 500); // Wait 500ms before exiting
 });
 
 process.on('SIGTERM', () => {
+  try {
+    gameStore.save(global.games);
+  } catch (error) {
+    console.error('[BACKUP--] Games could not be saved during shutdown:', error);
+  }
   notifyShutdown();
   setTimeout(() => process.exit(0), 500); // Wait 500ms before exiting
 });

@@ -11,7 +11,12 @@ COPY --chown=node:node public ./public
 COPY --chown=node:node server ./server
 COPY --chown=node:node views ./views
 
+RUN mkdir -p /data && chown node:node /data
+
 USER node
+
+ENV KUGELFUHR_DATA_DIR=/data
+VOLUME ["/data"]
 
 EXPOSE 3033
 

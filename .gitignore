@@ -1,4 +1,5 @@
 # Logs
+data/
 .VSCodeCounter/*
 logs
 *.log

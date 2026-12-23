@@ -40,6 +40,10 @@ module.exports = (io, socket) => {
             io.emit('backend_error', { message: 'Ungültige Daten', code: 1502, gameIndex: data.gameIndex });
             return;
         }
+        if (game.inviteToken && String(data.token || '') !== game.inviteToken) {
+            io.emit('backend_warning', { message: 'Der Einladungscode ist ungültig.', code: 1504, gameIndex: data.gameIndex });
+            return;
+        }
         var targetPlayer = game.addPlayer(data.name, data.color.toLowerCase())
         
         if(!targetPlayer){
@@ -50,6 +54,7 @@ module.exports = (io, socket) => {
             game.initStartGame()
         }
         authorize(game, targetPlayer)
+        global.scheduleGameBackup();
         if(!global.games.length == 0){
             io.emit("field_baseinit", game)
         }

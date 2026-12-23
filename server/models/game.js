@@ -37,6 +37,12 @@ class Game {
         this.startableGame = false;
         this.winningTeam = null;
         this.gameStatus = 0
+        Object.defineProperty(this, 'inviteToken', {
+            value: null,
+            writable: true,
+            configurable: true,
+            enumerable: false
+        });
     }
 
     // Nächster Spieler

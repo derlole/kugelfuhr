@@ -7,18 +7,26 @@ Das Image wird aus dem Repository-Root gebaut:
 
 ```bash
 docker build -t kugelfuhr .
-docker run --rm --network host kugelfuhr
+docker run --rm -p 3033:3033/tcp -v kugelfuhr-data:/data kugelfuhr
 ```
 
 Ohne `--rm` startet der Container im Hintergrund mit:
 
 ```bash
-docker run --detach --network host kugelfuhr
+docker run --detach -p 3033:3033/tcp -v kugelfuhr-data:/data kugelfuhr
 ```
 
-Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Der Host-Network-Modus wird von Docker Desktop nur unterstützt, wenn die Host-Netzwerk-Funktion aktiviert ist.
+Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Der Host-Network-Modus wird von Docker Desktop nur unterstützt, wenn die Host-Netzwerk-Funktion aktiviert ist. Das benannte Volume `kugelfuhr-data` speichert laufende Spiele außerhalb des Containers unter `/data`.
+
+Auf Docker Desktop ist alternativ ein direkter Port mit persistenter Speicherung möglich:
+
+```bash
+docker run --detach -p 3033:3033 -v kugelfuhr-data:/data kugelfuhr
+```
 
 Die GitHub Action führt bei Pushes und Pull Requests die Unit-Tests aus, baut anschließend das Docker-Image und prüft den Container über das Host-Netzwerk.
+
+Neue Spiele können auf `/index` erstellt werden. Optional kann ein sechsstelliger Einladungscode aktiviert werden. Der erzeugte Einladungslink wählt das Spiel auf der Lobbyseite direkt vor und enthält den Code.
 
 Temporäre Gewinnvorschau:
 
@@ -44,7 +52,7 @@ Normale Releases erhalten zusätzlich den Tag `latest`. Das Image kann mit `dock
 
 ```bash
 docker pull ghcr.io/derlole/kugelfuhr:latest
-docker run --detach --network host ghcr.io/derlole/kugelfuhr:latest
+docker run --detach --network host -v kugelfuhr-data:/data ghcr.io/derlole/kugelfuhr:latest
 ```
 
 Am Release wird außerdem eine `kugelfuhr-<release-tag>.tar.gz`-Datei angehängt. Sie kann ohne Registrierung geladen werden:
