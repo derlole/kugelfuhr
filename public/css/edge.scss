@@ -170,7 +170,7 @@ $d: 25px;
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 95vh;
+  height: 95cqh;
   padding: 1em;
   display: flex;
   flex-direction: column;
@@ -186,7 +186,7 @@ $d: 25px;
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 95vh;
+  height: 95cqh;
   padding: 1em;
   display: flex;
   flex-direction: column;
@@ -531,6 +531,89 @@ h2{
 .step3Btns{
   display: flex;
   flex-direction: row;
+}
+
+@media (max-width: 1100px) {
+  .left {
+    padding: 0.6em;
+  }
+
+  .left .title {
+    font-size: 1.7em;
+  }
+
+  .flowStep {
+    margin: 0.3em 0;
+    padding: 0.45em;
+  }
+
+  .stepNr {
+    font-size: 2.1em;
+    margin-right: 0.25em;
+  }
+
+  .stepInformation {
+    width: 62%;
+    padding: 0.55em 0.35em;
+  }
+
+  .stepButton {
+    max-width: 100%;
+    padding: 0.4em 0.55em;
+    white-space: normal;
+  }
+
+  .flowStepActiveRed,
+  .flowStepActiveBlue,
+  .flowStepActiveYellow,
+  .flowStepActiveGreen {
+    transform: none;
+  }
+
+  .step3Btns {
+    flex-direction: column;
+    gap: 0.3em;
+  }
+
+  .margin1em {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .left {
+    padding: 0.3em;
+  }
+
+  .left > p,
+  .playerList {
+    font-size: 0.75em;
+  }
+
+  .flowcontrol h2 {
+    font-size: 1em;
+  }
+
+  .flowStep {
+    padding: 0.3em;
+  }
+
+  .stepNr {
+    font-size: 1.55em;
+  }
+
+  .stepInformation {
+    width: 68%;
+    padding: 0.35em 0.2em;
+    font-size: 0.8em;
+  }
+
+  .stepButton {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.35em;
+    font-size: 0.8em;
+  }
 }
 
 .flowStepDone{
