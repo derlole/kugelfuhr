@@ -54,11 +54,55 @@
         <h3>hai das ist der logon :)</h3>
     </div>
 
-    <div class="game">
-        <h3>Wähle ein Spiel zum Beitreten aus:</h3>
-        <div class="chooseGame" id="chooseGameDiv">
-            <h4 onclick="setWantGame(0, this)" class="gameOption">Game A</h4>
-            <h4 onclick="setWantGame(1, this)" class="gameOption">Game B</h4>
+    <div class="lobbyLayout">
+        <div class="lobbyGamePanel">
+            <div class="game">
+                <h3>Wähle ein Spiel zum Beitreten aus:</h3>
+                <div class="chooseGame" id="chooseGameDiv">
+                    <h4 onclick="setWantGame(0, this)" class="gameOption">Game A</h4>
+                    <h4 onclick="setWantGame(1, this)" class="gameOption">Game B</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="lobbyJoinPanel">
+            <div class="name inviteCode">
+                <h3>Einladungscode (falls geschützt):</h3>
+                <input id="inviteTokenInput" type="hidden"/>
+                <div class="inviteTokenInputs" aria-label="Sechsstelliger Einladungscode">
+                    <% for (let index = 0; index < 6; index++) { %>
+                        <input
+                            class="inviteTokenDigit"
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]"
+                            maxlength="1"
+                            aria-label="Einladungscode Stelle <%= index + 1 %>"
+                            data-token-index="<%= index %>"
+                            autocomplete="<%= index === 0 ? 'one-time-code' : 'off' %>"
+                        />
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="color">
+                <h3>Wähle deine Farbe:</h3>
+                <div class="chooseColor">
+                    <!-- Wenn eine Sphäre vergeben ist, kannst du ihr die Klasse .sphereGrey geben-->
+                     <!-- ILY <3-->
+                    <div onclick="setWantColor('Red', this)" class="sphereRed chooseSphere"></div>
+                    <div onclick="setWantColor('Blue', this)" class="sphereBlue chooseSphere"></div>
+                    <div onclick="setWantColor('Yellow', this)" class="sphereYellow chooseSphere"></div>
+                    <div onclick="setWantColor('Green', this)" class="sphereGreen chooseSphere"></div>
+                </div>
+            </div>
+
+            <div class="name">
+                <h3>Gib deinen Spielernamen ein:</h3>
+                <input id="playerName" type="text" class="inpPlayerName" placeholder="Käpt'n Sharky" maxlength="12"/>
+            </div>
+
+            <button onclick="requestGameJoin()" class="joinBtn joinBtnPrimary">Spiel beitreten</button>
         </div>
     </div>
 
@@ -98,35 +142,13 @@
         <button type="button" onclick="requestGameDeletion()" class="joinBtn deleteConfirmButton">Spiel endgültig löschen</button>
     </dialog>
 
-    <div class="name inviteCode">
-        <h3>Einladungscode (falls geschützt):</h3>
-        <input id="inviteTokenInput" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="inpPlayerName" placeholder="123456"/>
-    </div>
-
-    <div class="color">
-        <h3>Wähle deine Farbe:</h3>
-        <div class="chooseColor">
-            <!-- Wenn eine Sphäre vergeben ist, kannst du ihr die Klasse .sphereGrey geben-->
-             <!-- ILY <3-->
-            <div onclick="setWantColor('Red', this)" class="sphereRed chooseSphere"></div>
-            <div onclick="setWantColor('Blue', this)" class="sphereBlue chooseSphere"></div>
-            <div onclick="setWantColor('Yellow', this)" class="sphereYellow chooseSphere"></div>
-            <div onclick="setWantColor('Green', this)" class="sphereGreen chooseSphere"></div>
-        </div>
-    </div>
-
-    <div class="name">
-        <h3>Gib deinen Spielernamen ein:</h3>
-        <input id="playerName" type="text" class="inpPlayerName" placeholder="Käpt'n Sharky" maxlength="12"/>
-    </div>
-
-    <button onclick="requestGameJoin()" class="joinBtn">Spiel beitreten</button>
 </div>
 <script src="/js/logonFunctions.js"></script>
 <script>
     genGames(globalGames)
+    initializeInviteTokenInputs()
     if (lobbyConfig.inviteToken) {
-        document.getElementById('inviteTokenInput').value = lobbyConfig.inviteToken
+        setInviteToken(lobbyConfig.inviteToken)
     }
     if (lobbyConfig.selectedGame !== '') {
         const selected = document.querySelector(`[data-game-id="${lobbyConfig.selectedGame}"]`)

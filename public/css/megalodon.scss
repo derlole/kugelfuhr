@@ -79,6 +79,57 @@ body {
   display: flex;
   flex-direction: column;
 }
+.lobbyLayout{
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(18rem, 24rem);
+  gap: 3.5rem;
+  align-items: start;
+  width: min(90vw, 52rem);
+  margin-top: 0;
+}
+.lobbyGamePanel,
+.lobbyJoinPanel{
+  min-width: 0;
+}
+.lobbyJoinPanel{
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.lobbyJoinPanel .name{
+  width: 100%;
+}
+.lobbyJoinPanel .color{
+  align-self: center;
+  width: auto;
+}
+.lobbyJoinPanel h3{
+  margin-bottom: 0.75rem;
+}
+.inviteTokenInputs{
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+}
+.inviteTokenDigit{
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.5rem;
+  border: 2px solid $border;
+  border-radius: 10px;
+  background-color: $point;
+  color: $purple;
+  font-family: Comfortaa;
+  font-size: 1.25rem;
+  text-align: center;
+}
+.inviteTokenDigit:focus{
+  border-color: $border;
+  outline: 3px solid $point;
+  box-shadow: 0 0 0 6px $background;
+}
 .inviteInfo{
   width: min(80vw, 32em);
 }
@@ -198,6 +249,8 @@ body {
 }
 
 .inpPlayerName{
+  box-sizing: border-box;
+  width: 100%;
   background-color: $point;
   border-radius: 10px;
   border: 2px solid $border;
@@ -234,4 +287,19 @@ body {
     0 0 0 3px $blue,
     0 0 0 6px $yellow, 
     0 0 0 9px $green;
+}
+.joinBtnPrimary{
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 1rem;
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+}
+
+@media (max-width: 700px) {
+  .lobbyLayout{
+    grid-template-columns: 1fr;
+    width: min(90vw, 24rem);
+    gap: 1rem;
+  }
 }

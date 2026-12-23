@@ -4,6 +4,40 @@ let wantCol = null
 let wantGameNr = null
 let wantedName
 let gameIdToDelete = null
+function updateInviteToken(){
+    document.getElementById('inviteTokenInput').value = [...document.querySelectorAll('.inviteTokenDigit')]
+        .map(input => input.value)
+        .join('')
+}
+function setInviteToken(token){
+    const digits = String(token || '').replace(/\D/g, '').slice(0, 6)
+    document.querySelectorAll('.inviteTokenDigit').forEach((input, index) => {
+        input.value = digits[index] || ''
+    })
+    updateInviteToken()
+}
+function initializeInviteTokenInputs(){
+    const inputs = [...document.querySelectorAll('.inviteTokenDigit')]
+    inputs.forEach((input, index) => {
+        input.addEventListener('input', event => {
+            input.value = event.target.value.replace(/\D/g, '').slice(-1)
+            updateInviteToken()
+            if(input.value && inputs[index + 1]) inputs[index + 1].focus()
+        })
+        input.addEventListener('keydown', event => {
+            if(event.key === 'Backspace' && !input.value && inputs[index - 1]) {
+                inputs[index - 1].focus()
+            }
+        })
+        input.addEventListener('paste', event => {
+            const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+            if(!pasted) return
+            event.preventDefault()
+            setInviteToken(pasted)
+            inputs[Math.min(pasted.length, 6) - 1].focus()
+        })
+    })
+}
 function setWantColor(col, element){
     wantCol = col
     const options = element.parentElement.querySelectorAll('div')
@@ -106,7 +140,7 @@ async function requestGameCreation(){
     inviteInfo.classList.remove('hidden')
     document.getElementById('createGameForm').classList.add('hidden')
     inviteToken.textContent = result.inviteToken || 'Keiner'
-    inviteTokenInput.value = result.inviteToken || ''
+    setInviteToken(result.inviteToken || '')
     inviteLink.value = result.inviteUrl
 }
 async function copyInviteLink(){
