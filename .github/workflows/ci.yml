@@ -82,6 +82,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          package_version="$(node --print "require('./package.json').version")"
+          lock_version="$(node --print "require('./package-lock.json').version")"
+          root_lock_version="$(node --print "require('./package-lock.json').packages[''].version")"
+          expected_tag="v$package_version"
+
+          if [ "$lock_version" != "$package_version" ] || [ "$root_lock_version" != "$package_version" ]; then
+            echo "::error::package-lock.json versions do not match package.json version $package_version."
+            exit 1
+          fi
+
+          if [ "$RELEASE_TAG" != "$expected_tag" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match '$expected_tag'. Update package files or use the matching tag."
+            exit 1
+          fi
+
+          echo "Release tag matches package version $package_version."
+
       - name: Build release image
         env:
           IMAGE_NAME: ghcr.io/${{ github.repository }}
