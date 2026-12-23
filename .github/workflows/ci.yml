@@ -33,6 +33,8 @@ jobs:
       - name: Smoke-test container on host network
         shell: bash
         run: |
+          start_command="docker run --detach --network host kugelfuhr:ci"
+          echo "Start command: $start_command"
           container_id="$(docker run --detach --network host kugelfuhr:ci)"
           cleanup() {
             docker rm --force "$container_id" >/dev/null 2>&1 || true
@@ -40,11 +42,20 @@ jobs:
           trap cleanup EXIT
 
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error http://127.0.0.1:3033/index >/dev/null; then
+            if [ "$(docker inspect --format '{{.State.Running}}' "$container_id")" != "true" ]; then
+              echo "Container exited before it became ready."
+              docker logs "$container_id"
+              exit 1
+            fi
+
+            if curl --fail --silent http://127.0.0.1:3033/index >/dev/null 2>&1; then
+              echo "Container is ready at http://localhost:3033/index."
+              echo "Start it with: docker run --rm --network host kugelfuhr:ci"
               exit 0
             fi
             sleep 1
           done
 
+          echo "Container did not become ready within 30 seconds."
           docker logs "$container_id"
           exit 1

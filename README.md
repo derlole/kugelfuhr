@@ -7,7 +7,13 @@ Das Image wird aus dem Repository-Root gebaut:
 
 ```bash
 docker build -t kugelfuhr .
-docker run --rm --network host kugelfuhr
+docker run --rm --network host -p 3033:3033/tcp kugelfuhr
+```
+
+Ohne `--rm` startet der Container im Hintergrund mit:
+
+```bash
+docker run --detach --network host -p 3033:3033/tcp kugelfuhr
 ```
 
 Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Der Host-Network-Modus wird von Docker Desktop nur unterstützt, wenn die Host-Netzwerk-Funktion aktiviert ist.
