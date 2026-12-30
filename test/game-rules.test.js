@@ -785,3 +785,70 @@ test('leaving a running game frees the color and pauses until it is replaced', (
   );
   assert.deepEqual(game.flowControl.states.map(state => state.state), [1, 0, 0, 0, 0]);
 });
+
+test('exchange panel is mounted above the discard pile and locks after exchange', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'exchangeGen.js'),
+    'utf8'
+  );
+  const mount = {
+    children: [],
+    appendChild(child) {
+      this.children.push(child);
+    }
+  };
+  const elements = { exchangeBoxMount: mount };
+  function createElement(tag) {
+    return {
+      tag,
+      id: '',
+      innerText: '',
+      innerHTML: '',
+      disabled: false,
+      className: '',
+      classList: {
+        add() {},
+        remove() {}
+      },
+      children: [],
+      append(...children) {
+        this.children.push(...children);
+      },
+      appendChild(child) {
+        this.children.push(child);
+      },
+      remove() {}
+    };
+  }
+  const context = vm.createContext({
+    document: {
+      createElement,
+      getElementById(id) {
+        return elements[id] || null;
+      }
+    },
+    capitalizeFirst(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    },
+    confirmExchange() {},
+    wantedColor: 'red'
+  });
+  vm.runInContext(source, context);
+  const game = runningGame();
+  game.gameStatus = 5;
+  game.player1red.name = 'Rot';
+  game.player1red.changingState = 2;
+  game.player3yellow.name = 'Gelb';
+  context.gameInFront = game;
+
+  vm.runInContext('generateExchangeBox()', context);
+
+  assert.equal(mount.children.length, 1);
+  const panel = mount.children[0];
+  const confirmButton = panel.children.find(child => child.id === 'changeCardConfirm');
+  const successLabel = panel.children.find(child =>
+    child.classList && child.innerText === 'Erfolgreich getauscht'
+  );
+  assert.equal(confirmButton, undefined);
+  assert.ok(successLabel);
+});

@@ -340,7 +340,9 @@ function renderExchangeCard(exchangeCard){
     // exchangeCard.classList.remove('card')
     // exchangeCard.classList.remove('cardActive')
     // exchangeCard.classList.add('ablageCard')
-    document.getElementById('changeCardConfirm').classList.add('butPointer')
+    const confirmButton = document.getElementById('changeCardConfirm');
+    confirmButton.disabled = false;
+    confirmButton.classList.add('butPointer')
     let cardSpace = document.getElementById("exchangeCardsContainer");
     var copyCard = exchangeCard.cloneNode(true);
     copyCard.classList.remove('card')
@@ -351,7 +353,9 @@ function renderExchangeCard(exchangeCard){
     cardSpace.appendChild(copyCard);
 }
 function removeRenderExchangeCard(){
-    document.getElementById('changeCardConfirm').classList.remove('butPointer')
+    const confirmButton = document.getElementById('changeCardConfirm');
+    confirmButton.disabled = true;
+    confirmButton.classList.remove('butPointer')
     let cardSpace = document.getElementById("exchangeCardsContainer");
     cardSpace.innerHTML = "";
 }

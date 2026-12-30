@@ -54,11 +54,29 @@ function generateExchangeBox(){
     confirmButton.onclick = () => {confirmExchange()}
 
     let infoText = document.createElement('p')
-    infoText.innerHTML = '<i style="font-size: 0.8em">Wähle eine Karte per Klick auf die Karte aus.</i>'
+    infoText.classList.add('exchangeInfo')
 
+    const ownPlayer = gameInFront.players.find(candidate =>
+        candidate.color.toLowerCase() === wantedColor.toLowerCase()
+    )
+    const alreadyExchanged = ownPlayer && ownPlayer.changingState === 2;
+    let actionElement = confirmButton;
+    if (alreadyExchanged) {
+        const successLabel = document.createElement('div')
+        successLabel.classList.add('exchangeSuccessLabel')
+        successLabel.innerText = 'Erfolgreich getauscht'
+        actionElement = successLabel
+        infoText.innerHTML = ''
+    } else {
+        confirmButton.disabled = true
+        infoText.innerHTML = '<i style="font-size: 0.8em">Wähle eine Karte per Klick auf die Karte aus.</i>'
+    }
 
-    exchangeBox.append(title, player, exchangeCardsContainer, infoText, confirmButton)
-    
-    document.body.appendChild(exchangeBox);
+    exchangeBox.append(title, player, exchangeCardsContainer, infoText, actionElement)
+
+    const mount = document.getElementById('exchangeBoxMount')
+    if (mount) {
+        mount.appendChild(exchangeBox)
+    }
 }
 

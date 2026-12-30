@@ -423,6 +423,9 @@ body {
 }
 
 .exchangeBox {
+  box-sizing: border-box;
+  width: min(22rem, 90%);
+  height: 100%;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -430,8 +433,30 @@ body {
   background-color: #ffeac9;
   border: 2px solid #9a8a6e;
   border-radius: 10px;
-  padding: 2em;
+  padding: 1em;
   z-index: 30;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+#exchangeBoxMount {
+  width: min(24rem, 95cqw);
+  height: min(26rem, 58cqh);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#exchangeBoxMount .exchangeBox {
+  pointer-events: auto;
+}
+
+.exchangeBox h2,
+.exchangeBox p {
+  margin: 0.35em 0;
 }
 
 .bgRed {
@@ -467,12 +492,52 @@ body {
 }
 
 #exchangeCardsContainer {
-  width: 20em;
-  height: 20em;
-  margin: 1em 0;
+  position: relative;
+  width: 100%;
+  min-height: 10rem;
+  flex: 1 1 auto;
+  margin: 0.75em 0;
   border-radius: 10px;
+}
+
+.exchangeInfo {
+  min-height: 1.2em;
+  flex: 0 0 auto;
+}
+
+.exchangeBox .stepButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: grayscale(0.35);
 }
 
 .butPointer {
   cursor: pointer;
+}
+
+.exchangeSuccessLabel {
+  position: relative;
+  align-self: center;
+  box-sizing: border-box;
+  clip-path: polygon(0% 0, 80% 0, 100% 50%, 80% 100%, 0% 100%, 0% 50%);
+  background-color: #81AD3A;
+  color: white;
+  padding: 0.75em 2.25em 0.75em 1em;
+  transform: rotate(-30deg);
+  transform-origin: 100% 50%;
+  font-family: Comfortaa;
+  font-weight: 700;
+}
+
+.exchangeSuccessLabel::after {
+  content: "";
+  position: absolute;
+  width: 0.45em;
+  height: 0.45em;
+  top: 50%;
+  right: 0.65em;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #ffeac9;
+  box-shadow: 0 0 0 2px #9a8a6e;
 }/*# sourceMappingURL=board.css.map */
