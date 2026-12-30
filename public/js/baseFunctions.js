@@ -47,6 +47,43 @@ function getActingPlayer(game){
     }
     return game.players.find(player => player.color === game.currentPlayer.partnerColor);
 }
+function getSevenActingPlayer(game){
+    const projected = game.players.flatMap(player =>
+        player.ownedSpheres.map(sphere => ({
+            color: sphere.color,
+            sphereId: sphere.sphereId,
+            position: Number(sphere.position),
+            finish: sphere.finish
+        }))
+    );
+
+    for (const [from, to, color, sphereId] of fieldsSlectedInStates34OnSeven) {
+        if (from === null || to === null || !color || !sphereId) continue;
+        const sphere = projected.find(candidate =>
+            candidate.color === color && candidate.sphereId === Number(sphereId)
+        );
+        if (sphere) {
+            sphere.position = Number(to);
+            sphere.finish = isSevenFinishPosition(sphere.color, sphere.position);
+        }
+    }
+
+    const ownFinished = projected
+        .filter(sphere => sphere.color === game.currentPlayer.color)
+        .every(sphere => sphere.finish);
+    return ownFinished
+        ? game.players.find(player => player.color === game.currentPlayer.partnerColor)
+        : game.currentPlayer;
+}
+function isSevenFinishPosition(color, pointId) {
+    const start = {
+        red: 15,
+        blue: 25,
+        yellow: 35,
+        green: 45
+    }[color];
+    return Number(pointId) >= start && Number(pointId) <= start + 3;
+}
 function getDefaultMoveHint(game, originPointId){
     if(!game || originPointId === null || game.currentPlayer.playedCard === null){
         return null;
@@ -104,7 +141,8 @@ function wantSwapSphere(pidY, pidF, colY, colF, sphIdY, sphIdF, cardI){
 
 }
 function wantMoveSpheresSeven(cardI, col, spheresMoveProfiles){
-    if((col.toLowerCase() !== getActingPlayer(gameInFront).color.toLowerCase())){
+    if(![gameInFront.currentPlayer.color, gameInFront.currentPlayer.partnerColor]
+        .includes(col.toLowerCase())){
         showAndAutoHide('warning-div', 'Du bist nicht dran!', 3000);
         return
     }
@@ -119,7 +157,7 @@ function wantMoveSpheresSeven(cardI, col, spheresMoveProfiles){
     if(!allFilled) return;
     const card = cardI
     const cardId = card ? card.id : null;
-    socket.emit('move_spheres_seven', {spheres: spheresMoveProfiles, gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, color: getActingPlayer(gameInFront).color, cardId: cardId})
+    socket.emit('move_spheres_seven', {spheres: spheresMoveProfiles, gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, color: col, cardId: cardId})
     socket.emit('check_round_end_and_execute', {gameId: gameInFront.gameId })
 }
 function wantLayCard(cardIndex, col){
@@ -215,12 +253,13 @@ function checkoutTurn(){
             moveProfiles.push({
                 pointId: from,
                 destinationId: to,
-                sphereId: getSphereIdAtPoint(from)
+                sphereId: selectionPair[3],
+                color: selectionPair[2]
             });
         });
-        wantMoveSpheresSeven(foundCard, getActingPlayer(gameInFront).color, moveProfiles);
+        wantMoveSpheresSeven(foundCard, getSevenActingPlayer(gameInFront).color, moveProfiles);
 
-        fieldsSlectedInStates34OnSeven = [[null, null],[null, null],[null, null],[null, null],[null, null],[null, null],[null, null]];
+        fieldsSlectedInStates34OnSeven = [[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null]];
         fSIS34OSIndex = null;
         cleanupClassesFromAllSpheres();
     }else if(foundCard.gameValue.includes(100)){

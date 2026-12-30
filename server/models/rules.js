@@ -227,6 +227,23 @@ function snapshotOccupant(snapshot, pointId) {
   return [...snapshot.values()].find(value => value.pointId === Number(pointId)) || null;
 }
 
+function playerSpheresFinishedInSnapshot(player, snapshot) {
+  return player.ownedSpheres.every(sphere => {
+    const state = snapshot.get(sphereKey(sphere));
+    return state && FINISH_FIELDS_BY_COLOR[sphere.color].includes(state.pointId);
+  });
+}
+
+function getSevenControlledSpheres(player, game, snapshot) {
+  if (!playerSpheresFinishedInSnapshot(player, snapshot)) {
+    return player.ownedSpheres;
+  }
+  const partner = game.players.find(candidate =>
+    candidate.color === player.partnerColor
+  );
+  return partner ? partner.ownedSpheres : player.ownedSpheres;
+}
+
 function nextSevenStates(game, snapshot, movingKey) {
   const moving = snapshot.get(movingKey);
   const currentPoint = moving && getPoint(game, moving.pointId);
@@ -256,7 +273,6 @@ function nextSevenStates(game, snapshot, movingKey) {
 
 function getMaximumSevenSteps(player, game) {
   let best = 0;
-  const controlledKeys = getControlledSpheres(player, game).map(sphereKey);
   const initial = createSnapshot(game);
   const memo = new Set();
 
@@ -268,7 +284,8 @@ function getMaximumSevenSteps(player, game) {
     if (memo.has(signature)) return;
     memo.add(signature);
 
-    for (const key of controlledKeys) {
+    for (const sphere of getSevenControlledSpheres(player, game, snapshot)) {
+      const key = sphereKey(sphere);
       for (const next of nextSevenStates(game, snapshot, key)) {
         visit(next, steps + 1);
       }
@@ -324,21 +341,34 @@ function validateSevenPlan(player, game, profiles) {
     return { valid: false, message: 'Keine Kugel kann mit der 7 bewegt werden.' };
   }
 
-  const controlledSpheres = getControlledSpheres(player, game);
-  const controlledKeys = new Set(controlledSpheres.map(sphereKey));
+  const partner = game.players.find(candidate =>
+    candidate.color === player.partnerColor
+  );
+  const selectableSpheres = [
+    ...player.ownedSpheres,
+    ...(partner ? partner.ownedSpheres : [])
+  ];
 
   function applyProfiles(snapshot, index, usedSteps, enteredFinish) {
     if (index === profiles.length) {
       const finishedWithBlockedFinishLane = enteredFinish &&
-        !hasSevenContinuation(game, snapshot, [...controlledKeys]);
+        !hasSevenContinuation(
+          game,
+          snapshot,
+          getSevenControlledSpheres(player, game, snapshot).map(sphereKey)
+        );
       return usedSteps === requiredSteps || finishedWithBlockedFinishLane
         ? { snapshot, usedSteps }
         : null;
     }
 
     const profile = profiles[index];
-    const sphere = controlledSpheres.find(candidate =>
-      candidate.sphereId === Number(profile.sphereId)
+    const controlledKeys = new Set(
+      getSevenControlledSpheres(player, game, snapshot).map(sphereKey)
+    );
+    const sphere = selectableSpheres.find(candidate =>
+      candidate.sphereId === Number(profile.sphereId) &&
+      (!profile.color || candidate.color === String(profile.color).toLowerCase())
     );
     if (!sphere) return null;
     const key = sphereKey(sphere);

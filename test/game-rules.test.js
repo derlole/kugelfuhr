@@ -186,6 +186,93 @@ test('seven may not stop early when a controlled sphere can still move', () => {
   assert.equal(result.valid, false);
 });
 
+test('seven can continue with the partner after the last own sphere finishes', () => {
+  const game = runningGame();
+  const [first, second, third, last] = game.player1red.ownedSpheres;
+  const partner = game.player3yellow.ownedSpheres[0];
+  put(first, game, 16);
+  put(second, game, 17);
+  put(third, game, 18);
+  put(last, game, 1098);
+  put(partner, game, 1051);
+
+  const result = validateSevenPlan(game.player1red, game, [
+    {
+      sphereId: last.sphereId,
+      color: 'red',
+      pointId: 1098,
+      destinationId: 15
+    },
+    {
+      sphereId: partner.sphereId,
+      color: 'yellow',
+      pointId: 1051,
+      destinationId: 1057
+    }
+  ]);
+
+  assert.equal(result.valid, true);
+  assert.equal(result.usedSteps, 7);
+  game.applySevenSnapshot(result.snapshot);
+  assert.equal(last.position, 15);
+  assert.equal(partner.position, 1057);
+});
+
+test('frontend selects the partner for the remaining seven steps', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const emitted = [];
+  const context = vm.createContext({
+    document: {
+      querySelectorAll: () => []
+    },
+    showAndAutoHide() {},
+    socket: {
+      emit(event, data) {
+        emitted.push({ event, data });
+      }
+    }
+  });
+  vm.runInContext(source, context);
+  const game = runningGame();
+  game.player1red.ownedSpheres.forEach((sphere, index) => {
+    sphere.finish = true;
+    sphere.position = 16 + index;
+  });
+  game.player1red.ownedSpheres[3].finish = false;
+  game.player1red.ownedSpheres[3].position = 1098;
+  game.player3yellow.ownedSpheres[0].position = 1051;
+  context.gameInFront = game;
+  context.fieldsSlectedInStates34OnSeven = [
+    [1098, 15, 'red', 4],
+    [1051, 1057, 'yellow', 1]
+  ];
+  context.getSphereIdAtPoint = pointId => pointId === 1098 ? 4 : 1;
+  context.getSphereColorAtPoint = pointId => pointId === 1098 ? 'red' : 'yellow';
+
+  assert.equal(
+    vm.runInContext('getSevenActingPlayer(gameInFront).color', context),
+    'yellow'
+  );
+
+  const seven = card('7', [7, 6, 5, 4, 3, 2, 1]);
+  game.currentPlayer.playedCard = seven.id;
+  game.playedCards = [seven];
+  game.flowControl.state5.state = 1;
+  vm.runInContext('checkoutTurn()', context);
+
+  assert.equal(
+    emitted.some(entry =>
+      entry.event === 'move_spheres_seven' &&
+      entry.data.spheres.some(move => move.color === 'red' && move.sphereId === 4) &&
+      entry.data.spheres.some(move => move.color === 'yellow' && move.sphereId === 1)
+    ),
+    true
+  );
+});
+
 test('seven sends every ball it passes over back home', () => {
   const game = runningGame();
   const red = game.player1red.ownedSpheres[0];
