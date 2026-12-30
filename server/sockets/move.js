@@ -130,10 +130,8 @@ module.exports = (io, socket) => {
       reject(io, data.gameId, 'Spiel oder Spieler nicht gefunden.', 1500);
       return;
     }
-    const actingColor = getControlledSpheres(player, game)[0]?.color;
-    if (String(data.color).toLowerCase() !== actingColor ||
-        data.cardId !== player.playedCard) {
-      reject(io, game.gameId, 'Karte oder Spielerfarbe stimmen nicht überein.');
+    if (data.cardId !== player.playedCard) {
+      reject(io, game.gameId, 'Karte stimmt nicht mit der gespielten Karte überein.');
       return;
     }
 

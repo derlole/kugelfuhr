@@ -1,10 +1,10 @@
 let fieldSelectedInState3 = null;
 let fieldSelectedInState4 = null;
 let fSIS34OSIndex = 0;
-let fieldsSlectedInStates34OnSeven = [[null, null],[null, null],[null, null],[null, null],[null, null],[null, null],[null, null]];
+let fieldsSlectedInStates34OnSeven = [[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null]];
 function cleanupSevenArrays(){
     fSIS34OSIndex = 0;
-    fieldsSlectedInStates34OnSeven = [[null, null],[null, null],[null, null],[null, null],[null, null],[null, null],[null, null]];
+    fieldsSlectedInStates34OnSeven = [[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null],[null, null, null, null]];
 }
 function cleanupMoveHint(){
     document.querySelectorAll('.moveHintTarget').forEach(el => {
@@ -36,6 +36,8 @@ function renderDefaultMoveHint(game){
 function sphereClickHandlerSeven(event, pointId){
     if(gameInFront.flowControl.state3.state == 1){
         fieldsSlectedInStates34OnSeven[fSIS34OSIndex][0] = pointId;
+        fieldsSlectedInStates34OnSeven[fSIS34OSIndex][2] = getSphereColorAtPoint(pointId);
+        fieldsSlectedInStates34OnSeven[fSIS34OSIndex][3] = getSphereIdAtPoint(pointId);
         console.log(event.currentTarget)
         event.currentTarget.classList.add('sphereSelected');
         //console.log('Spheres selected in State 3 for Seven:', fieldsSlectedInStates34OnSeven[fSIS34OSIndex][0]);
@@ -91,7 +93,8 @@ function instanciateOrRemoveSphereEventListeners(gIF){
         el.classList.remove('sphereSelectionPossible');
     });
     if(gIF.flowControl.state3.state == 1){
-        getActingPlayer(gIF).ownedSpheres.forEach(sph => {
+        const selectablePlayer = getSevenActingPlayer(gIF);
+        selectablePlayer.ownedSpheres.forEach(sph => {
             const pointEl = dgebq(`[data-point-id="${sph.position}"]`);
             pointEl.addEventListener('click', sphereClickHandler);
             pointEl.classList.add('sphereSelectionPossible');
