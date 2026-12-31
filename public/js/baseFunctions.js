@@ -205,7 +205,9 @@ function throwCardTrigger(){
 }
 function checkoutTurn(){
 
-    if(gameInFront.flowControl.state5.state !== 1){
+    if(gameInFront.flowControl.state5.state !== 1 ||
+       (typeof wantedColor !== 'undefined' &&
+        gameInFront.currentPlayer.color !== String(wantedColor).toLowerCase())){
         showAndAutoHide('warning-div', 'Du kannst deinen Zug noch nicht beenden!, Code: 3003', 3000);
         socket.emit('requestStateChange', {gameId: gameInFront.gameId, playerId: gameInFront.currentPlayer.playerid, states: {state1: 1, state2: 0, state3: 0, state4: 0, state5: 0}});
         return

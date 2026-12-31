@@ -297,9 +297,14 @@ function playerHandInit(gameInFrontend) {
 }
 let cardToLayDown = 1;
 function renderAblage(cardsLayed){
+    for (let index = 1; index <= 3; index++) {
+        const cardSpace = document.getElementById('ablageCard' + index);
+        cardSpace.innerHTML = '';
+        cardSpace.classList.add('hidden');
+    }
     var len = cardsLayed.length
     cardToLayDown = 1
-    for (let i = 0; i < len; i++) {
+    for (let i = Math.max(0, len - 3); i < len; i++) {
         renderAblagee(cardsLayed[i]);
     }
 }

@@ -29,6 +29,20 @@ function allowMoveReselection(io, game) {
   });
 }
 
+function rejectOutdatedMove(io, game, player, data) {
+  if (game.currentPlayer !== player) {
+    io.emit('new_game_state', {
+      changeString: 'game',
+      changedObject: game,
+      newGame: game,
+      init: 'all'
+    });
+    reject(io, data.gameId, 'Der Spielzustand hat sich geändert. Bitte den Zug neu prüfen.', 1602);
+    return true;
+  }
+  return false;
+}
+
 module.exports = (io, socket) => {
   socket.on('move_sphere', (data) => {
     const { game, player } = getGameAndPlayer(socket, data);
@@ -44,6 +58,7 @@ module.exports = (io, socket) => {
       reject(io, game.gameId, 'Kugel nicht gefunden.');
       return;
     }
+    if (rejectOutdatedMove(io, game, player, data)) return;
 
     const check = sphere.checkMove(game, data, player);
     if (!check.test) {
@@ -87,6 +102,7 @@ module.exports = (io, socket) => {
       reject(io, game.gameId, 'Zweiter Spieler nicht gefunden.', 1511);
       return;
     }
+    if (rejectOutdatedMove(io, game, ownPlayer, data)) return;
     const ownSphere = getControlledSpheres(ownPlayer, game).find(candidate =>
       candidate.sphereId === Number(data.ownSphereId)
     );
@@ -134,6 +150,7 @@ module.exports = (io, socket) => {
       reject(io, game.gameId, 'Karte stimmt nicht mit der gespielten Karte überein.');
       return;
     }
+    if (rejectOutdatedMove(io, game, player, data)) return;
 
     const check = player.checkMoveSpheresSeven(game, data.spheres);
     if (!check.test) {

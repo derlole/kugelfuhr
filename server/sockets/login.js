@@ -29,25 +29,29 @@ module.exports = (io, socket) => {
         //io.emit('new_game_state', { changeString: 'player', changedObject: player, newGame: game, init: 'none' });
         io.emit('backend_info', { message: `${data.name} dem Spiel beigetreten (Admin)`, code: 9999, gameIndex: data.gameIndex });
     });
-    socket.on('join_game', (data) => {
+    socket.on('join_game', (data, acknowledge) => {
 
         let game = global.games[data.gameIndex];
         if (!game) {
             io.emit('backend_error', { message: 'Kein Spiel gefunden', code: 1500, gameIndex: data.gameIndex });
+            if (acknowledge) acknowledge({ error: 'Kein Spiel gefunden.' });
             return;
         }
         if (!data.name || !data.color) {
             io.emit('backend_error', { message: 'Ungültige Daten', code: 1502, gameIndex: data.gameIndex });
+            if (acknowledge) acknowledge({ error: 'Ungültige Daten.' });
             return;
         }
         if (game.inviteToken && String(data.token || '') !== game.inviteToken) {
             io.emit('backend_warning', { message: 'Der Einladungscode ist ungültig.', code: 1504, gameIndex: data.gameIndex });
+            if (acknowledge) acknowledge({ error: 'Der Einladungscode ist ungültig.' });
             return;
         }
         var targetPlayer = game.addPlayer(data.name, data.color.toLowerCase())
         
         if(!targetPlayer){
             io.emit('backend_warning', { message: 'Farbe bereits vergeben', code: 1400, gameIndex: data.gameIndex });
+            if (acknowledge) acknowledge({ error: 'Die Farbe wurde soeben vergeben.' });
             return;
         }
         if(game.startableGame){
@@ -62,6 +66,7 @@ module.exports = (io, socket) => {
         }
         io.emit('new_game_state', { changeString: 'player', changedObject: targetPlayer, newGame: game, init: 'all' });
         io.emit('backend_info', { message: `${data.name} dem Spiel beigetreten`, code: 9999, gameIndex: data.gameIndex });
+        if (acknowledge) acknowledge({ success: true });
     });
 
     socket.on('leave_game', (data, acknowledge) => {
