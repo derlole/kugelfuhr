@@ -413,6 +413,29 @@ h2 {
   padding: 0 1em;
 }
 
+.playerName {
+  position: relative;
+  margin-left: 1rem;
+}
+
+.playerName::before {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 50%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  border-top: 0.35rem solid transparent;
+  border-bottom: 0.35rem solid transparent;
+  border-left: 0.55rem solid #111;
+}
+
+.playerNameActive::before {
+  opacity: 1;
+}
+
 #playerNameRed {
   color: #cb4c51;
 }

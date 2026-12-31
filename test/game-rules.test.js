@@ -785,3 +785,149 @@ test('leaving a running game frees the color and pauses until it is replaced', (
   );
   assert.deepEqual(game.flowControl.states.map(state => state.state), [1, 0, 0, 0, 0]);
 });
+
+test('exchange panel is mounted above the discard pile and locks after exchange', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'exchangeGen.js'),
+    'utf8'
+  );
+  const mount = {
+    children: [],
+    appendChild(child) {
+      this.children.push(child);
+    }
+  };
+  const elements = { exchangeBoxMount: mount };
+  function createElement(tag) {
+    return {
+      tag,
+      id: '',
+      innerText: '',
+      innerHTML: '',
+      disabled: false,
+      className: '',
+      classList: {
+        add() {},
+        remove() {}
+      },
+      children: [],
+      append(...children) {
+        this.children.push(...children);
+      },
+      appendChild(child) {
+        this.children.push(child);
+      },
+      remove() {}
+    };
+  }
+  const context = vm.createContext({
+    document: {
+      createElement,
+      getElementById(id) {
+        return elements[id] || null;
+      }
+    },
+    capitalizeFirst(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    },
+    confirmExchange() {},
+    wantedColor: 'red'
+  });
+  vm.runInContext(source, context);
+  const game = runningGame();
+  game.gameStatus = 5;
+  game.player1red.name = 'Rot';
+  game.player1red.changingState = 2;
+  game.player3yellow.name = 'Gelb';
+  context.gameInFront = game;
+
+  vm.runInContext('generateExchangeBox()', context);
+
+  assert.equal(mount.children.length, 1);
+  const panel = mount.children[0];
+  const confirmButton = panel.children.find(child => child.id === 'changeCardConfirm');
+  const successLabel = panel.children.find(child =>
+    child.classList && child.innerText === 'Erfolgreich getauscht'
+  );
+  assert.equal(confirmButton, undefined);
+  assert.ok(successLabel);
+});
+
+test('confirming an exchange clears its instruction text immediately', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const infoText = { innerHTML: 'Wähle eine Karte aus.' };
+  const confirmButton = {
+    disabled: false,
+    classList: { remove() {} }
+  };
+  const context = vm.createContext({
+    document: {
+      querySelector: selector => selector === '.exchangeInfo' ? infoText : null,
+      getElementById: id => id === 'changeCardConfirm' ? confirmButton : null
+    },
+    showAndAutoHide() {},
+    wantedColor: 'red',
+    activeCardIndex: 0,
+    activeCardId: 'card-id',
+    socket: {
+      emit() {}
+    },
+    getPlayerFromGameAndColor() {
+      return { playerid: 'red-player' };
+    }
+  });
+  vm.runInContext(source, context);
+  context.gameInFront = {
+    gameStatus: 5,
+    gameId: 0,
+    player1red: { playerid: 'red-player' }
+  };
+
+  vm.runInContext('confirmExchange()', context);
+
+  assert.equal(infoText.innerHTML, '');
+  assert.equal(confirmButton.disabled, true);
+});
+
+test('player indicator uses starting player during card exchange', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'infoGen.js'),
+    'utf8'
+  );
+  const playerRows = ['red', 'blue', 'yellow', 'green'].map(color => ({
+    dataset: { playerColor: color },
+    active: false,
+    classList: {
+      toggle() {}
+    }
+  }));
+  playerRows.forEach((row, index) => {
+    const thisRow = row;
+    row.classList.toggle = (name, enabled) => {
+      if (name === 'playerNameActive') thisRow.active = enabled;
+    };
+  });
+  const context = vm.createContext({
+    document: {
+      querySelectorAll() {
+        return playerRows;
+      }
+    }
+  });
+  vm.runInContext(source, context);
+  const game = runningGame();
+  game.gameStatus = 5;
+  game.currentPlayer = game.player4green;
+  game.startingPlayer = game.player3yellow;
+  context.game = game;
+
+  vm.runInContext('updateActivePlayerIndicator(game)', context);
+
+  assert.equal(playerRows.find(row => row.active).dataset.playerColor, 'yellow');
+  game.gameStatus = 1;
+  vm.runInContext('updateActivePlayerIndicator(game)', context);
+  assert.equal(playerRows.find(row => row.active).dataset.playerColor, 'green');
+});

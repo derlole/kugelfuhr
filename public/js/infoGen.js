@@ -46,16 +46,36 @@ function displayPlayerNames(red, blue, yellow, green, playercolor){
     }
     
     content.innerHTML=`
-        <p id="playerName${capitalizeFirst(playercolor)}">${playername} (Du)</p>
-        <p id="playerName${capitalizeFirst(partner)}">${partnername} (Dein Partner)</p>
-        <p id="playerName${capitalizeFirst(opp1)}">${opp1Name} (Gegnerteam)</p>
-        <p id="playerName${capitalizeFirst(opp2)}">${opp2Name} (Gegnerteam)</p>`;
+        <p class="playerName" data-player-color="${playercolor}" id="playerName${capitalizeFirst(playercolor)}">${playername} (Du)</p>
+        <p class="playerName" data-player-color="${partner}" id="playerName${capitalizeFirst(partner)}">${partnername} (Dein Partner)</p>
+        <p class="playerName" data-player-color="${opp1}" id="playerName${capitalizeFirst(opp1)}">${opp1Name} (Gegnerteam)</p>
+        <p class="playerName" data-player-color="${opp2}" id="playerName${capitalizeFirst(opp2)}">${opp2Name} (Gegnerteam)</p>`;
+    updateActivePlayerIndicator(gameInFront);
+}
+
+function getNextActingPlayer(game){
+    if (!game) return null;
+    return game.gameStatus === 5 && game.startingPlayer
+        ? game.startingPlayer
+        : game.currentPlayer;
+}
+
+function updateActivePlayerIndicator(game){
+    const activePlayer = getNextActingPlayer(game);
+    if (!activePlayer) return;
+    document.querySelectorAll('.playerName').forEach(element => {
+        element.classList.toggle(
+            'playerNameActive',
+            element.dataset.playerColor === activePlayer.color
+        );
+    });
 }
 
 function frameInit(game){
     let frame = document.getElementById("frame");
     frame.removeAttribute('class');
-    let currentPlayerColor = game.currentPlayer.color.toLowerCase();
+    const actingPlayer = getNextActingPlayer(game);
+    let currentPlayerColor = actingPlayer.color.toLowerCase();
     let screenPlayerColor = wantedColor.toLowerCase();
     if(currentPlayerColor === screenPlayerColor){
         frame.classList.add(`indicator${capitalizeFirst(currentPlayerColor)}`);
@@ -63,7 +83,7 @@ function frameInit(game){
         frame.classList.add(`colorInfo${capitalizeFirst(currentPlayerColor)}`);
     }
     let currentPlayerName = document.getElementById("playerTurn");
-    currentPlayerName.innerText = game.currentPlayer.name; 
+    currentPlayerName.innerText = actingPlayer.name;
 }
 
 function initFlow(game){
@@ -73,7 +93,7 @@ function initFlow(game){
         outerDiv.classList = '';
 
         if(currentStepData.state == 1){
-            outerDiv.classList.add("flowStepActive" + capitalizeFirst(game.currentPlayer.color))
+            outerDiv.classList.add("flowStepActive" + capitalizeFirst(getNextActingPlayer(game).color))
         } else if (currentStepData.state == 0){
             outerDiv.classList.add("flowStep")
         } else {
