@@ -97,6 +97,7 @@ module.exports = (io, socket) => {
     ]);
     const transition = states.join(',');
     if (!allowedTransitions.has(transition)) return;
+    if (transition === '1,0,0,0,0' && player.playedCard !== null) return;
 
     game.flowControl.states.forEach((state, index) => {
       state.state = states[index];

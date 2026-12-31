@@ -48,7 +48,22 @@ function finalRegistry(){
             }
         )
     }else if(joinMethod == 'join'){
-        socket.emit('join_game', {name: wantedName, color: wantedColor, gameIndex: joinedGame, token: inviteToken})
+        socket.timeout(5000).emit(
+            'join_game',
+            {name: wantedName, color: wantedColor, gameIndex: joinedGame, token: inviteToken},
+            (timeoutError, response) => {
+                if(timeoutError || !response || response.error){
+                    showAndAutoHide(
+                        'error-div',
+                        response?.error || 'Dem Spiel konnte nicht beigetreten werden.',
+                        7000
+                    )
+                    setTimeout(() => {
+                        window.location.href = `/index?gameIndex=${encodeURIComponent(joinedGame)}`
+                    }, 1000)
+                }
+            }
+        )
     }else{
         showAndAutoHide('error-div', `Error-Message: Ein unbehandelter Frontend error wurde erkannt (Auth), Error-code: 4444`, 7000);
     }

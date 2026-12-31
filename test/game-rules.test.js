@@ -898,6 +898,70 @@ test('confirming an exchange clears its instruction text immediately', () => {
   assert.equal(confirmButton.disabled, true);
 });
 
+test('discard pile removes stale cards before rendering latest cards', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'cardGen.js'),
+    'utf8'
+  );
+  const spaces = [1, 2, 3].map(() => ({
+    innerHTML: 'old',
+    hidden: false,
+    classList: {
+      add() { this.owner.hidden = true; },
+      remove() { this.owner.hidden = false; }
+    },
+    style: {},
+    appendChild() {}
+  }));
+  spaces.forEach(space => {
+    space.classList.owner = space;
+  });
+  const context = vm.createContext({
+    document: {
+      getElementById(id) {
+        const match = /^ablageCard([123])$/.exec(id);
+        return match ? spaces[Number(match[1]) - 1] : null;
+      }
+    },
+    genCard() {
+      return {};
+    }
+  });
+  vm.runInContext(source, context);
+
+  vm.runInContext('renderAblage([])', context);
+
+  assert.equal(spaces.every(space => space.hidden && space.innerHTML === ''), true);
+});
+
+test('message handlers ignore broadcasts before game initialization', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'messageHandler.js'),
+    'utf8'
+  );
+  const handlers = {};
+  const context = vm.createContext({
+    io: () => ({
+      on(event, handler) {
+        handlers[event] = handler;
+      }
+    }),
+    document: {
+      getElementById() {
+        throw new Error('UI should not be touched without a game');
+      }
+    },
+    setTimeout() {},
+    console,
+    gameInFront: undefined
+  });
+  vm.runInContext(source, context);
+
+  assert.doesNotThrow(() => handlers.backend_error({ gameIndex: 0 }));
+  assert.doesNotThrow(() => handlers.backend_warning({ gameIndex: 0 }));
+  assert.doesNotThrow(() => handlers.backend_info({ gameIndex: 0 }));
+});
+
 test('player indicator uses starting player during card exchange', () => {
   const source = fs.readFileSync(
     path.join(__dirname, '..', 'public', 'js', 'infoGen.js'),

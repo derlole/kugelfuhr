@@ -33,8 +33,18 @@ function reInitOther(newGame){
     const player = newGame.players.find(
         player => player && player.color == wantedColor.toLowerCase()
     );
-    if(player.changingCard){
+    if(player.changingCard && player.changingState !== 2){
         renderExchangeCard(genCard(player.changingCard.value, player.changingCard.suit.symbol, "ablageCard", player.changingCard.id));
+    } else if (player.changingCard && player.changingState === 2) {
+        const cardSpace = document.getElementById('exchangeCardsContainer');
+        if (cardSpace) {
+            cardSpace.appendChild(genCard(
+                player.changingCard.value,
+                player.changingCard.suit.symbol,
+                "ablageCard",
+                player.changingCard.id
+            ));
+        }
     }
 
 
