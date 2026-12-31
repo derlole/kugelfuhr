@@ -310,6 +310,13 @@ function confirmExchange(){
     if(activeCardIndex === null || !activeCardId){
         return showAndAutoHide('warning-div', 'Karte nicht richtig ausgewählt, Code: 7001', 3000);
     }
+    const infoText = document.querySelector('.exchangeInfo')
+    const confirmButton = document.getElementById('changeCardConfirm')
+    if(infoText) infoText.innerHTML = ''
+    if(confirmButton) {
+        confirmButton.disabled = true
+        confirmButton.classList.remove('butPointer')
+    }
     socket.emit('confirm_exchange', { cardIndex: activeCardIndex, cardId: activeCardId, col: wantedColor, gameId: gameInFront.gameId, playerId: getPlayerFromGameAndColor(gameInFront, wantedColor).playerid})
 
     activeCardId = null

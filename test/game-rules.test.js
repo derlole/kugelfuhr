@@ -852,3 +852,42 @@ test('exchange panel is mounted above the discard pile and locks after exchange'
   assert.equal(confirmButton, undefined);
   assert.ok(successLabel);
 });
+
+test('confirming an exchange clears its instruction text immediately', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'baseFunctions.js'),
+    'utf8'
+  );
+  const infoText = { innerHTML: 'Wähle eine Karte aus.' };
+  const confirmButton = {
+    disabled: false,
+    classList: { remove() {} }
+  };
+  const context = vm.createContext({
+    document: {
+      querySelector: selector => selector === '.exchangeInfo' ? infoText : null,
+      getElementById: id => id === 'changeCardConfirm' ? confirmButton : null
+    },
+    showAndAutoHide() {},
+    wantedColor: 'red',
+    activeCardIndex: 0,
+    activeCardId: 'card-id',
+    socket: {
+      emit() {}
+    },
+    getPlayerFromGameAndColor() {
+      return { playerid: 'red-player' };
+    }
+  });
+  vm.runInContext(source, context);
+  context.gameInFront = {
+    gameStatus: 5,
+    gameId: 0,
+    player1red: { playerid: 'red-player' }
+  };
+
+  vm.runInContext('confirmExchange()', context);
+
+  assert.equal(infoText.innerHTML, '');
+  assert.equal(confirmButton.disabled, true);
+});
