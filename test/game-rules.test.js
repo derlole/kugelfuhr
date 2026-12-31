@@ -5,6 +5,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const os = require('node:os');
 const { GameStore } = require('../server/services/gameStore');
+const {
+  applyCheatOperation,
+  getCheatSnapshot
+} = require('../server/services/cheatService');
 const { createInviteToken, getNextGameId } = require('../ext/initGame');
 const express = require('express');
 const { Game } = require('../server/models/game');
@@ -603,6 +607,7 @@ test('unfinished games are restored with live methods and private invite tokens'
   game.gameId = 4;
   game.name = 'Gesicherter Tintenfisch';
   game.inviteToken = '123456';
+  game.cheatEnabled = true;
   const finished = new Game('old-lifecycle');
   finished.gameId = 5;
   finished.gameStatus = 4;
@@ -616,6 +621,7 @@ test('unfinished games are restored with live methods and private invite tokens'
     assert.equal(restored[5], undefined);
     assert.equal(restoredGame.lifecycleId, 'new-lifecycle');
     assert.equal(restoredGame.inviteToken, '123456');
+    assert.equal(restoredGame.cheatEnabled, true);
     assert.equal(restoredGame.currentPlayer, restoredGame.player1red);
     assert.equal(restoredGame.startingPlayer, restoredGame.player1red);
     assert.equal(typeof restoredGame.completeTurn, 'function');
@@ -930,4 +936,131 @@ test('player indicator uses starting player during card exchange', () => {
   game.gameStatus = 1;
   vm.runInContext('updateActivePlayerIndicator(game)', context);
   assert.equal(playerRows.find(row => row.active).dataset.playerColor, 'green');
+});
+
+test('cheat operations change only explicitly enabled games', () => {
+  const game = runningGame();
+  game.cheatEnabled = false;
+
+  assert.throws(
+    () => applyCheatOperation(game, { type: 'set-game-status', status: 5 }),
+    error => error.status === 403
+  );
+
+  game.cheatEnabled = true;
+  const cardCount = game.player2blue.deck.cards.length;
+  applyCheatOperation(game, {
+    type: 'give-card',
+    color: 'blue',
+    value: '7',
+    suit: 'hearts'
+  });
+  applyCheatOperation(game, {
+    type: 'move-sphere',
+    color: 'green',
+    sphereId: 3,
+    pointId: 1076
+  });
+  applyCheatOperation(game, {
+    type: 'set-current-player',
+    color: 'yellow'
+  });
+
+  assert.equal(game.player2blue.deck.cards.length, cardCount + 1);
+  assert.equal(game.player2blue.deck.cards.at(-1).value, '7');
+  assert.equal(game.player2blue.deck.cards.at(-1).suit.name, 'hearts');
+  assert.equal(game.player4green.ownedSpheres[2].position, 1076);
+  assert.equal(game.currentPlayer, game.player3yellow);
+  assert.equal(getCheatSnapshot(game).cheatEnabled, true);
+
+  const played = card('2', [2]);
+  game.player3yellow.deck.cards.push(played);
+  game.player3yellow.playCard(
+    played.id,
+    game.player3yellow.deck.cards.indexOf(played),
+    game.playedCards
+  );
+  applyCheatOperation(game, {
+    type: 'clear-turn',
+    color: 'yellow'
+  });
+  assert.equal(game.player3yellow.playedCard, null);
+  assert.equal(game.playedCards.includes(played), false);
+  assert.equal(game.player3yellow.deck.cards.includes(played), true);
+});
+
+test('cheat route requires admin credentials and preserves enabled-only access', async () => {
+  const previousUsername = process.env.ADMIN_USERNAME;
+  const previousPassword = process.env.ADMIN_PASSWORD;
+  const previousGames = global.games;
+  const previousSchedule = global.scheduleGameBackup;
+  process.env.ADMIN_USERNAME = 'admin';
+  process.env.ADMIN_PASSWORD = 'secret';
+  const game = runningGame();
+  game.gameId = 0;
+  game.cheatEnabled = true;
+  global.games = [game];
+  global.scheduleGameBackup = () => {};
+  const broadcasts = [];
+  const io = {
+    emit(event, data) {
+      broadcasts.push({ event, data });
+    }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use('/logonGame', require('../server/routes/login')(io));
+  const server = app.listen(0);
+
+  try {
+    await new Promise(resolve => server.once('listening', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/logonGame/games/0/cheat`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'admin',
+        password: 'wrong',
+        operation: { type: 'get-state' }
+      })
+    });
+    assert.equal(response.status, 401);
+
+    const accepted = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'admin',
+        password: 'secret',
+        operation: {
+          type: 'set-current-player',
+          color: 'blue'
+        }
+      })
+    });
+    assert.equal(accepted.status, 200);
+    assert.equal(game.currentPlayer, game.player2blue);
+    assert.equal(broadcasts.length, 1);
+    assert.equal(broadcasts[0].event, 'new_game_state');
+
+    game.cheatEnabled = false;
+    const disabled = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'admin',
+        password: 'secret',
+        operation: { type: 'get-state' }
+      })
+    });
+    assert.equal(disabled.status, 404);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.games = previousGames;
+    global.scheduleGameBackup = previousSchedule;
+    if (previousUsername === undefined) delete process.env.ADMIN_USERNAME;
+    else process.env.ADMIN_USERNAME = previousUsername;
+    if (previousPassword === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = previousPassword;
+  }
 });

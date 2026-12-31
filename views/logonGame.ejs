@@ -17,12 +17,25 @@
             const h4 = document.createElement('h4');
             h4.className = 'gameOption';
             h4.dataset.gameId = game.gameId;
-            h4.textContent = `${game.name}${game.protected ? ' 🔒' : ''}`;
+            h4.textContent = `${game.name}${game.protected ? ' 🔒' : ''}${game.cheatEnabled ? ' 🛠' : ''}`;
             // Click-Handler setzen
             h4.onclick = function () {
                 setWantGame(game.gameId, this);
             };
             row.appendChild(h4);
+
+            if (game.cheatEnabled) {
+                const cheatButton = document.createElement('button');
+                cheatButton.type = 'button';
+                cheatButton.className = 'cheatGameButton';
+                cheatButton.textContent = 'Cheat';
+                cheatButton.setAttribute('aria-label', `${game.name} im Cheat-Modus öffnen`);
+                cheatButton.onclick = event => {
+                    event.stopPropagation();
+                    window.location.href = `/cheat?gameIndex=${encodeURIComponent(game.gameId)}`;
+                };
+                row.appendChild(cheatButton);
+            }
 
             const deleteButton = document.createElement('button');
             deleteButton.type = 'button';
@@ -114,6 +127,10 @@
             <label>
                 <input id="protectGame" type="checkbox"/>
                 Mit 6-stelligem Einladungscode
+            </label>
+            <label>
+                <input id="enableCheatMode" type="checkbox"/>
+                Cheat-Modus für dieses Spiel aktivieren
             </label>
             <button type="button" onclick="requestGameCreation()" class="joinBtn">Spiel erstellen</button>
         </div>

@@ -38,6 +38,7 @@ class Game {
         this.winningTeam = null;
         this.gameStatus = 0
         this.pausedFromStatus = null;
+        this.cheatEnabled = false;
         Object.defineProperty(this, 'inviteToken', {
             value: null,
             writable: true,
