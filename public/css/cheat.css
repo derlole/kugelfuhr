@@ -1,0 +1,87 @@
+body {
+  overflow: auto;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.cheatPage {
+  box-sizing: border-box;
+  width: min(1100px, 94vw);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+  color: #68583e;
+  font-family: Comfortaa, sans-serif;
+}
+
+.cheatBack {
+  color: #68583e;
+}
+
+.cheatWarning {
+  color: #b71c1c;
+  font-weight: bold;
+}
+
+.cheatLogin,
+.cheatSection,
+.cheatSummary {
+  box-sizing: border-box;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 2px solid #9a8a6e;
+  border-radius: 12px;
+  background: #ffeac9;
+}
+
+.cheatFormRow,
+.cheatControls,
+.cheatSummary,
+.cheatPlayers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+
+.cheatControls label {
+  display: flex;
+  min-width: 10rem;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cheatPage input,
+.cheatPage select,
+.cheatPage button {
+  min-height: 2.25rem;
+  box-sizing: border-box;
+  border: 2px solid #9a8a6e;
+  border-radius: 8px;
+  background: #dfc7a0;
+  color: #68583e;
+  padding: 0.4rem 0.6rem;
+  font-family: inherit;
+}
+
+.cheatPage button {
+  cursor: pointer;
+}
+
+.cheatError {
+  min-height: 1.25rem;
+  color: #b71c1c;
+}
+
+.cheatPlayerState {
+  display: flex;
+  min-width: 14rem;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-left: 4px solid #9a8a6e;
+  background: rgba(255, 255, 255, 0.3);
+}

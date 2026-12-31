@@ -163,10 +163,11 @@ function getNextGameId(games = global.games) {
 function createInviteToken() {
     return String(crypto.randomInt(100000, 1000000));
 }
-function createGame(lifecycleId, requireInviteToken = false) {
+function createGame(lifecycleId, requireInviteToken = false, cheatEnabled = false) {
     const gameId = getNextGameId();
     const game = initDefaultGame(gameId, lifecycleId);
     game.inviteToken = requireInviteToken ? createInviteToken() : null;
+    game.cheatEnabled = cheatEnabled === true;
     return game;
 }
 function initGlobals(){

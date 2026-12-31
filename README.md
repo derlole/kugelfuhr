@@ -25,6 +25,8 @@ Die Anwendung ist danach unter `http://localhost:3033` erreichbar. Das benannte 
 
 Neue Spiele können auf `/index` erstellt werden. Optional kann ein sechsstelliger Einladungscode aktiviert werden. Der erzeugte Einladungslink wählt das Spiel auf der Lobbyseite direkt vor und enthält den Code.
 
+Für Entwicklungstests kann beim Erstellen zusätzlich der Cheat-Modus aktiviert werden. Das markierte Spiel erhält in der Lobby einen `Cheat`-Button. Der Debug-Screen unter `/cheat?gameIndex=<id>` verlangt die Admin-Zugangsdaten aus `.env` und erlaubt das Setzen von Spieler, Status, Karten und Kugelpositionen.
+
 Temporäre Gewinnvorschau:
 
 ```text

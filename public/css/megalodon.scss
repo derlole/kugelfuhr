@@ -248,6 +248,15 @@ body {
   padding: 0.5em;
   cursor: pointer;
 }
+.cheatGameButton{
+  border: 2px solid $darkyellow;
+  border-radius: 8px;
+  background: $matyellow;
+  color: $purple;
+  font-family: Comfortaa;
+  padding: 0.5em;
+  cursor: pointer;
+}
 .deleteConfirmButton{
   background: $red;
   color: white;

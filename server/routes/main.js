@@ -24,6 +24,7 @@ module.exports = (io) => {
       gameId: game.gameId,
       name: game.name,
       protected: Boolean(game.inviteToken),
+      cheatEnabled: Boolean(game.cheatEnabled),
       gameStatus: game.gameStatus,
       occupiedColors: game.players
         .filter(player => player.name !== null)
@@ -90,6 +91,19 @@ module.exports = (io) => {
        selectedGame: req.query.gameIndex || '',
        inviteToken: req.query.token || ''
      }); // index.ejs im views-Ordner
+  });
+  router.get('/cheat', (req, res) => {
+    const game = global.games[Number(req.query.gameIndex)];
+    if (!game || !game.cheatEnabled) {
+      return res.status(404).render('restartError', {
+        title: 'Cheat-Modus nicht verfügbar'
+      });
+    }
+    return res.render('cheat', {
+      title: `Cheat - ${game.name}`,
+      gameId: game.gameId,
+      gameName: game.name
+    });
   });
   router.get('/login', (req, res) => {
     res.redirect('/dashboard');

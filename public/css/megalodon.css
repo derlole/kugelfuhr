@@ -260,6 +260,16 @@ body {
   cursor: pointer;
 }
 
+.cheatGameButton {
+  border: 2px solid #ffb70f;
+  border-radius: 8px;
+  background: #fff07d;
+  color: #68583e;
+  font-family: Comfortaa;
+  padding: 0.5em;
+  cursor: pointer;
+}
+
 .deleteConfirmButton {
   background: #ff595e;
   color: white;

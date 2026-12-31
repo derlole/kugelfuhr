@@ -1,0 +1,106 @@
+<link rel="stylesheet" href="/css/cheat.css">
+
+<main class="cheatPage">
+    <a class="cheatBack" href="/index">← Zur Lobby</a>
+    <h1>Cheat: <%= gameName %></h1>
+    <p class="cheatWarning">Nur für Entwicklung. Änderungen werden sofort an alle Spieler gesendet.</p>
+
+    <section class="cheatLogin">
+        <h2>Admin-Zugang</h2>
+        <div class="cheatFormRow">
+            <input id="cheatAdminUsername" type="text" placeholder="Benutzername" autocomplete="username"/>
+            <input id="cheatAdminPassword" type="password" placeholder="Passwort" autocomplete="current-password"/>
+            <button id="cheatLoginButton" type="button">Verbinden</button>
+        </div>
+        <p id="cheatError" class="cheatError" role="alert"></p>
+    </section>
+
+    <section id="cheatControls" class="hidden">
+        <div class="cheatSummary">
+            <div><strong>Spiel:</strong> <span id="cheatGameName"></span></div>
+            <div><strong>Status:</strong> <span id="cheatGameStatus"></span></div>
+            <div><strong>Aktuell:</strong> <span id="cheatCurrentPlayer"></span></div>
+            <div><strong>Startet:</strong> <span id="cheatStartingPlayer"></span></div>
+        </div>
+
+        <section class="cheatSection">
+            <h2>Zug und Status</h2>
+            <div class="cheatControls">
+                <label>Aktiver Spieler
+                    <select id="cheatPlayerSelect"></select>
+                </label>
+                <button type="button" data-cheat-action="set-current-player">Übernehmen</button>
+                <label>Spielstatus
+                    <select id="cheatStatusSelect">
+                        <option value="0">0 – Nicht gestartet</option>
+                        <option value="1">1 – Läuft</option>
+                        <option value="2">2 – Pausiert</option>
+                        <option value="3">3 – Gestoppt</option>
+                        <option value="4">4 – Beendet</option>
+                        <option value="5">5 – Kartentausch</option>
+                        <option value="6">6 – Spieler warten</option>
+                    </select>
+                </label>
+                <button type="button" data-cheat-action="set-game-status">Status setzen</button>
+            </div>
+        </section>
+
+        <section class="cheatSection">
+            <h2>Karte geben</h2>
+            <div class="cheatControls">
+                <label>Spieler
+                    <select class="cheatPlayerInput" id="cheatCardPlayer"></select>
+                </label>
+                <label>Wert
+                    <select id="cheatCardValue"></select>
+                </label>
+                <label>Farbe
+                    <select id="cheatCardSuit"></select>
+                </label>
+                <button type="button" data-cheat-action="give-card">Karte hinzufügen</button>
+            </div>
+        </section>
+
+        <section class="cheatSection">
+            <h2>Kugel setzen</h2>
+            <div class="cheatControls">
+                <label>Spieler
+                    <select class="cheatPlayerInput" id="cheatSpherePlayer"></select>
+                </label>
+                <label>Kugel
+                    <select id="cheatSphereId">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </label>
+                <label>Zielfeld
+                    <select id="cheatPointId"></select>
+                </label>
+                <button type="button" data-cheat-action="move-sphere">Kugel setzen</button>
+            </div>
+        </section>
+
+        <section class="cheatSection">
+            <h2>Schnellaktionen</h2>
+            <div class="cheatControls">
+                <label>Spieler
+                    <select class="cheatPlayerInput" id="cheatResetPlayer"></select>
+                </label>
+                <button type="button" data-cheat-action="clear-turn">Gespielte Karte zurücksetzen</button>
+                <button type="button" data-cheat-action="clear-hand">Hand leeren</button>
+            </div>
+        </section>
+
+        <section class="cheatSection">
+            <h2>Aktueller Zustand</h2>
+            <div id="cheatPlayers" class="cheatPlayers"></div>
+        </section>
+    </section>
+</main>
+
+<script>
+    window.cheatGameId = <%= gameId %>;
+</script>
+<script src="/js/cheat.js"></script>

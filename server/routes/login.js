@@ -1,5 +1,6 @@
 const { createGame } = require('../../ext/initGame');
 const { isAdminConfigured, isAdminRequestValid } = require('../services/adminAuth');
+const { applyCheatOperation, getCheatSnapshot } = require('../services/cheatService');
 
 module.exports = (io) => {
     const express = require('express');
@@ -35,7 +36,8 @@ module.exports = (io) => {
     })
     router.post('/create', (req, res) => {
         const requireInviteToken = req.body.protected === true;
-        const game = createGame(global.lifecycle, requireInviteToken);
+        const cheatEnabled = req.body.cheatEnabled === true;
+        const game = createGame(global.lifecycle, requireInviteToken, cheatEnabled);
         global.scheduleGameBackup();
         const inviteParams = new URLSearchParams({ gameIndex: String(game.gameId) });
         if (game.inviteToken) inviteParams.set('token', game.inviteToken);
@@ -45,12 +47,47 @@ module.exports = (io) => {
                 gameId: game.gameId,
                 name: game.name,
                 protected: Boolean(game.inviteToken),
+                cheatEnabled: game.cheatEnabled,
                 gameStatus: game.gameStatus,
                 occupiedColors: []
             },
             inviteToken: game.inviteToken,
             inviteUrl
         });
+    })
+    router.post('/games/:gameId/cheat', (req, res) => {
+        if (!isAdminConfigured()) {
+            return res.status(503).json({ message: 'Admin-Zugang ist nicht konfiguriert.', code: 1700 });
+        }
+        if (!isAdminRequestValid(req.body.username, req.body.password)) {
+            return res.status(401).json({ message: 'Admin-Benutzername oder Passwort ist falsch.', code: 1701 });
+        }
+
+        const gameId = Number(req.params.gameId);
+        const game = Number.isInteger(gameId) ? global.games[gameId] : null;
+        if (!game || !game.cheatEnabled) {
+            return res.status(404).json({ message: 'Cheat-Modus ist für dieses Spiel nicht verfügbar.', code: 1800 });
+        }
+
+        try {
+            const operation = req.body.operation || {};
+            if (operation.type !== 'get-state') {
+                applyCheatOperation(game, operation);
+                global.scheduleGameBackup();
+                io.emit('new_game_state', {
+                    changeString: 'game',
+                    changedObject: game,
+                    newGame: game,
+                    init: 'all'
+                });
+            }
+            return res.json(getCheatSnapshot(game));
+        } catch (error) {
+            return res.status(error.status || 500).json({
+                message: error.status ? error.message : 'Cheat-Aktion konnte nicht ausgeführt werden.',
+                code: 1801
+            });
+        }
     })
     router.post('/join', (req, res) => { //display errors properly
         var data = req.body

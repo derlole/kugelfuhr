@@ -65,6 +65,7 @@ function openCreateGameDialog(){
     document.getElementById('createGameForm').classList.remove('hidden')
     document.getElementById('inviteInfo').classList.add('hidden')
     document.getElementById('protectGame').checked = false
+    document.getElementById('enableCheatMode').checked = false
     dialog.showModal()
 }
 function closeCreateGameDialog(){
@@ -115,12 +116,13 @@ socket.on('game_deleted', data => {
 })
 async function requestGameCreation(){
     const protectedGame = document.getElementById('protectGame').checked
+    const cheatEnabled = document.getElementById('enableCheatMode').checked
     const response = await fetch('/logonGame/create', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ protected: protectedGame })
+        body: JSON.stringify({ protected: protectedGame, cheatEnabled })
     })
     if(!response.ok){
         showAndAutoHide('error-div', 'Das Spiel konnte nicht erstellt werden.', 7000)
