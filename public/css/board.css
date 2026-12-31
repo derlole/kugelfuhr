@@ -442,11 +442,11 @@ body {
 
 #exchangeBoxMount {
   width: min(24rem, 95cqw);
-  height: min(26rem, 58cqh);
+  height: min(32rem, 72cqh);
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -494,7 +494,7 @@ body {
 #exchangeCardsContainer {
   position: relative;
   width: 100%;
-  min-height: 10rem;
+  min-height: 16rem;
   flex: 1 1 auto;
   margin: 0.75em 0;
   border-radius: 10px;
