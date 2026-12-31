@@ -891,3 +891,43 @@ test('confirming an exchange clears its instruction text immediately', () => {
   assert.equal(infoText.innerHTML, '');
   assert.equal(confirmButton.disabled, true);
 });
+
+test('player indicator uses starting player during card exchange', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'infoGen.js'),
+    'utf8'
+  );
+  const playerRows = ['red', 'blue', 'yellow', 'green'].map(color => ({
+    dataset: { playerColor: color },
+    active: false,
+    classList: {
+      toggle() {}
+    }
+  }));
+  playerRows.forEach((row, index) => {
+    const thisRow = row;
+    row.classList.toggle = (name, enabled) => {
+      if (name === 'playerNameActive') thisRow.active = enabled;
+    };
+  });
+  const context = vm.createContext({
+    document: {
+      querySelectorAll() {
+        return playerRows;
+      }
+    }
+  });
+  vm.runInContext(source, context);
+  const game = runningGame();
+  game.gameStatus = 5;
+  game.currentPlayer = game.player4green;
+  game.startingPlayer = game.player3yellow;
+  context.game = game;
+
+  vm.runInContext('updateActivePlayerIndicator(game)', context);
+
+  assert.equal(playerRows.find(row => row.active).dataset.playerColor, 'yellow');
+  game.gameStatus = 1;
+  vm.runInContext('updateActivePlayerIndicator(game)', context);
+  assert.equal(playerRows.find(row => row.active).dataset.playerColor, 'green');
+});
